@@ -9,6 +9,11 @@ The main user is a small business representative who wants to explain a business
 For example, a small shop owner wants to improve stock management using AI but does not know what data is needed or what result should be expected.
 
 The MVP focuses on one main process: creating a task, clarifying the information, confirming the task description, and publishing it for students.
+## User Story
+
+As a small business representative, I want to describe my business problem and clarify it with AI, so that I can publish a clear task for student teams.
+
+The user needs this because a short request may not contain enough information about available data, expected results, and task requirements.
 
 ## 2. MVP Features
 
@@ -51,7 +56,6 @@ The following features are postponed to future versions:
 | Milestones | Won't Have (v1) | Milestones are related to project execution after team selection. |
 | Production accounts and payments | Won't Have (v1) | They are not necessary for the synthetic demonstration. |
 
-If some of these features already exist in the previous prototype, their existence will be documented in PRIOR_WORK.md.
 
 ## 5. Acceptance Criteria
 
@@ -63,16 +67,15 @@ The MVP will be considered complete when:
 - The published brief is visible to a student user.
 - The confirmed information remains unchanged after publication and reloading.
 
-If the AI provider is unavailable, the manual workflow can still be demonstrated. However, the AI functionality must be marked as Blocked until a successful live test is completed.
 
 ## 6. Scope Agreement
 
 This MVP is aligned with the Qadam Project Charter.
 
 The team must approve the final feature list before implementation. Each MVP feature should have a corresponding GitHub task with acceptance criteria.
+## 7.Team Agreement
 
-**MVP Owner:** Mereke Myrzakhan
-
-**Project:** Qadam
-
-**Group:** SE-2418
+- **MVP Owner:** Mereke Myrzakhan
+- **Team Members:** Bekasyl Zhaksylyk, Mereke Myrzakhan, Amantai Zere
+- **Agreement Date:** Pending team approval
+- **Approval Evidence:** Pending GitHub PR or team confirmation link
