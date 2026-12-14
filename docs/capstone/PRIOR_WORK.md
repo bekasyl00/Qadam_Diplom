@@ -5,10 +5,11 @@
 - **Project:** Qadam
 - **Team:** Bekasyl Zhaksylyk, Mereke Myrzakhan, Amantai Zere
 - **Group:** SE-2418
-- **Snapshot Date:** 14 December 2026 (confirm on the actual capture date)
-- **Baseline Branch:** main
-- **Baseline Commit:** 00d5a7ce3f23f5e5c39889f0016c07a69b910d62
+- **Snapshot Date:** 14 December 2026
+- **Snapshot Branch:** main
+- **Snapshot Commit:** f4fa95546f470394b3a06fb0826ff088a11fe78
 - **Baseline Tag:** prob-period-1
+- **Baseline Commit:** 00d5a7ce3f23f5e5c39889f0016c07a69b910d62
 
 The baseline represents the project state before the first Capstone changes. The commit hash and branch must be checked in the local repository before submission.
 
