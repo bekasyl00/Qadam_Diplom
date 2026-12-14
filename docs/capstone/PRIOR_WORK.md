@@ -12,15 +12,29 @@
 
 The baseline represents the project state before the first Capstone changes. The commit hash and branch must be checked in the local repository before submission.
 
+
 ## 2. Existing Project Materials
 
-| Material | Status at Kickoff | Purpose |
-|---|---|---|
-| First Pre-Defense Report (`docs/diploma/REPORT.md`) | Existing | Contains the project proposal, literature review, requirements, architecture, and evaluation plan. |
-| Technical Specification (`docs/SPEC.md`) | Existing | Describes the system architecture, backend, frontend, database, and AI integration. |
-| Project README (`README.md`) | Existing | Explains the project purpose, users, features, and workflow. |
-| Demo Scenario (`docs/DEMO.md`) | Existing | Contains the planned demonstration scenario using a fictional business case. |
-| Verification Record (`docs/diploma/VERIFICATION.md`) | Existing | Contains historical test results and limitations of previous checks. |
+All links below point to the original baseline commit `00d5a7ce3f23f5e5c39889f0016c07a69b910d62`, not to the current `main` branch.
+
+| Artifact | Initial Status | GitHub Link | Usefulness to Capstone |
+|---|---|---|---|
+| Pre-Defense Report | Existing | [REPORT.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/REPORT.md) | Provides the previous project description and research background. |
+| Pre-Defense Report (DOCX) | Existing | [Qadam_Predefense_Report.docx](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/Qadam_Predefense_Report.docx) | Provides the original report document. |
+| Project Plan | Existing | [PLAN.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/PLAN.md) | Helps understand the previous project plan and planned work. |
+| Technical Specification | Existing | [SPEC.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/SPEC.md) | Provides technical requirements and system design context. |
+| Demo Scenario | Existing | [DEMO.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/DEMO.md) | Helps prepare and verify the Capstone demonstration. |
+| Integration Documentation | Existing | [INTEGRATION.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/INTEGRATION.md) | Provides context about system integration. |
+| Verification Record | Existing | [VERIFICATION.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/VERIFICATION.md) | Contains historical testing results and limitations. |
+| Requirements Traceability | Existing | [TRACEABILITY.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/TRACEABILITY.md) | Helps connect project requirements with implementation and verification. |
+| Project Backlog | Existing | [BACKLOG.csv](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/BACKLOG.csv) | Shows previously planned project tasks. |
+| Literature Notes | Existing | [LITERATURE_NOTES.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/LITERATURE_NOTES.md) | Provides previous literature research context. |
+| Criteria Checklist | Existing | [CRITERIA_CHECKLIST.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/CRITERIA_CHECKLIST.md) | Helps review project requirements and evaluation criteria. |
+| Evidence Forms | Existing | [EVIDENCE_FORMS.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/EVIDENCE_FORMS.md) | Helps organize evidence for project verification. |
+| Presentation Materials | Existing | [PRESENTATION.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/PRESENTATION.md) | Provides context for the previous project presentation. |
+| YouTrack Task Record | Existing | [YOUTRACK_TASKS.md](https://github.com/bekasyl00/Qadam_Diplom/blob/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/YOUTRACK_TASKS.md) | Helps identify previously recorded project tasks. |
+| Architecture Diagrams | Existing | [Diagrams folder](https://github.com/bekasyl00/Qadam_Diplom/tree/00d5a7ce3f23f5e5c39889f0016c07a69b910d62/docs/diploma/diagrams) | Provides visual context for the existing system architecture. |
+
 
 ## 3. Existing Work Before Capstone
 
