@@ -40,3 +40,21 @@ The team records the temporary owner and deadline in the task.
 
 ## Track B settings
 Branch protection, required PR approval, PR template and WIP limit must be confirmed with the repository administrator. Do not assume these settings are enabled until verified.
+
+## Work in Progress (WIP) Limit
+
+Each team member can have only one task in the In Progress column at a time.
+A new task can be started after the current task moves to Review / QA or Done.
+This limit helps the team focus and finish tasks before starting new ones.
+
+## QA Checklist
+
+Before moving a task to Done, verify:
+
+- [ ] Requirements and acceptance criteria are checked.
+- [ ] The application builds successfully.
+- [ ] Relevant tests pass.
+- [ ] No critical bugs remain.
+- [ ] The Pull Request is reviewed and approved.
+- [ ] Verification evidence is attached to the task.
+- [ ] The reviewer confirms the result.
