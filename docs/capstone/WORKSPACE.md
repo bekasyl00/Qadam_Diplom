@@ -5,7 +5,7 @@ https://github.com/bekasyl00/Qadam_Diplom
 
 ## Project board
 GitHub Projects is the shared task board for Capstone Assignment 1.
-Board URL: TO BE ADDED AFTER TEAM CONFIRMATION.
+Board URL: https://github.com/users/zere0802/projects/1
 
 ## Team
 - Bekasyl Zhaksylyk
