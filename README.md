@@ -16,9 +16,8 @@ The project includes planning, requirements analysis, MVP definition, repository
 We use GitHub for version control, task management, and project documentation.
 
 ## Documentation
-- CHARTER.md — Project Charter
-- MVP.md — Minimum Viable Product
-- PRIOR_WORK.md — Prior-Work Snapshot
+
+[Capstone Assignment 1](docs/capstone/README.md) lists all five deliverables, their owners and the team review steps.
 
 ## Project Management
 GitHub Projects is used to organize tasks and monitor progress.
