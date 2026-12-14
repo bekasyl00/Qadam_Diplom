@@ -47,3 +47,31 @@ API process was stopped after verification; PostgreSQL and pgAdmin remain up.
 - Frontend/browser integration: no frontend application exists in this checkout.
 
 No commit or push was performed. Review and branch selection remain with the user.
+
+## macOS verification — 2026-12-14
+
+Environment: macOS, Go 1.27.5 (darwin/arm64), PostgreSQL 16 in Docker.
+
+| Check | Result |
+| --- | --- |
+| PostgreSQL Docker container | PASS — container healthy |
+| API `GET /api/health` | PASS — status ok, database connected, aiMode fallback |
+| Seed importer `go run ./cmd/seed` | PASS — five drafts, five published cards, five teams and five proposals present |
+| PostgreSQL integration tests | PASS — `TEST_DATABASE_URL=... go test ./... -count=1 -timeout=60s`; all packages with tests passed |
+| `go vet ./...` | PASS |
+| `go build ./...` | PASS |
+| `git diff --check` | PASS — no whitespace errors reported |
+
+The integration tests initially could not run because the repository did not
+contain the required `docs/fixtures/seed.json`. A fixture file was created
+using the existing seed loader schema, rating definitions, and team records
+from the database migrations. The seed importer then completed successfully,
+and the full PostgreSQL test command passed.
+
+The PostgreSQL integration tests use isolated schemas through TEST_DATABASE_URL.
+The seed importer also populated the local demonstration database.
+
+AI provider live access was not tested. The API health check reported
+`aiMode: fallback`; no live OpenAI request was made.
+
+Verification was performed locally on macOS. No commit or push was performed.

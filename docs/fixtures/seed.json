@@ -1,0 +1,649 @@
+{
+  "scoreWeights": {
+    "context": 10,
+    "need": 10,
+    "dataSource": 10,
+    "dataFormat": 5,
+    "dataAccess": 5,
+    "deliverable": 10,
+    "deliveryFormat": 5,
+    "successMetric": 5,
+    "successTarget": 5,
+    "acceptanceMethod": 5,
+    "deadline": 5,
+    "constraints": 5,
+    "users": 5,
+    "usageScenario": 5,
+    "contact": 5,
+    "feedbackFormat": 5
+  },
+  "drafts": [
+    {
+      "id": "draft-1",
+      "text": "Demo draft 1",
+      "industry": "retail"
+    },
+    {
+      "id": "draft-2",
+      "text": "Demo draft 2",
+      "industry": "retail"
+    },
+    {
+      "id": "draft-3",
+      "text": "Demo draft 3",
+      "industry": "retail"
+    },
+    {
+      "id": "draft-4",
+      "text": "Demo draft 4",
+      "industry": "retail"
+    },
+    {
+      "id": "draft-5",
+      "text": "Demo draft 5",
+      "industry": "retail"
+    }
+  ],
+  "cards": [
+    {
+      "id": "seed-task-1",
+      "ownerId": "demo-business-1",
+      "title": "Demo Business Task 1",
+      "industry": "retail",
+      "fields": {
+        "context": {
+          "value": "The current business process uses manual work.",
+          "confirmed": true,
+          "source": null
+        },
+        "need": {
+          "value": "The business needs a faster process.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataSource": {
+          "value": "Existing business records.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataFormat": {
+          "value": "CSV files.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataAccess": {
+          "value": "The team receives files from the business.",
+          "confirmed": true,
+          "source": null
+        },
+        "deliverable": {
+          "value": "A working software prototype.",
+          "confirmed": true,
+          "source": null
+        },
+        "deliveryFormat": {
+          "value": "Web application.",
+          "confirmed": true,
+          "source": null
+        },
+        "successMetric": {
+          "value": "Task processing time.",
+          "confirmed": true,
+          "source": null
+        },
+        "successTarget": {
+          "value": "10 minutes per task.",
+          "confirmed": true,
+          "source": null
+        },
+        "acceptanceMethod": {
+          "value": "Measure processing time in a test.",
+          "confirmed": true,
+          "source": null
+        },
+        "deadline": {
+          "value": "14 days",
+          "confirmed": true,
+          "source": null
+        },
+        "constraints": {
+          "value": "Limited development time.",
+          "confirmed": false,
+          "source": null
+        },
+        "users": {
+          "value": "Business employees.",
+          "confirmed": true,
+          "source": null
+        },
+        "usageScenario": {
+          "value": "Employees use the application daily.",
+          "confirmed": true,
+          "source": null
+        },
+        "contact": {
+          "value": "demo@example.org",
+          "confirmed": true,
+          "source": null
+        },
+        "feedbackFormat": {
+          "value": "Feedback through a short survey.",
+          "confirmed": false,
+          "source": null
+        }
+      },
+      "expectedScore": 90,
+      "expectedReadiness": "priority",
+      "publishedAt": "2026-12-15T10:00:00Z"
+    },
+    {
+      "id": "seed-task-2",
+      "ownerId": "demo-business-1",
+      "title": "Demo Business Task 2",
+      "industry": "retail",
+      "fields": {
+        "context": {
+          "value": "The current business process uses manual work.",
+          "confirmed": true,
+          "source": null
+        },
+        "need": {
+          "value": "The business needs a faster process.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataSource": {
+          "value": "Existing business records.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataFormat": {
+          "value": "CSV files.",
+          "confirmed": false,
+          "source": null
+        },
+        "dataAccess": {
+          "value": "The team receives files from the business.",
+          "confirmed": false,
+          "source": null
+        },
+        "deliverable": {
+          "value": "A working software prototype.",
+          "confirmed": true,
+          "source": null
+        },
+        "deliveryFormat": {
+          "value": "Web application.",
+          "confirmed": true,
+          "source": null
+        },
+        "successMetric": {
+          "value": "Task processing time.",
+          "confirmed": true,
+          "source": null
+        },
+        "successTarget": {
+          "value": "10 minutes per task.",
+          "confirmed": true,
+          "source": null
+        },
+        "acceptanceMethod": {
+          "value": "Measure processing time in a test.",
+          "confirmed": true,
+          "source": null
+        },
+        "deadline": {
+          "value": "14 days",
+          "confirmed": false,
+          "source": null
+        },
+        "constraints": {
+          "value": "Limited development time.",
+          "confirmed": true,
+          "source": null
+        },
+        "users": {
+          "value": "Business employees.",
+          "confirmed": true,
+          "source": null
+        },
+        "usageScenario": {
+          "value": "Employees use the application daily.",
+          "confirmed": true,
+          "source": null
+        },
+        "contact": {
+          "value": "demo@example.org",
+          "confirmed": true,
+          "source": null
+        },
+        "feedbackFormat": {
+          "value": "Feedback through a short survey.",
+          "confirmed": false,
+          "source": null
+        }
+      },
+      "expectedScore": 80,
+      "expectedReadiness": "ready",
+      "publishedAt": "2026-12-16T10:00:00Z"
+    },
+    {
+      "id": "seed-task-3",
+      "ownerId": "demo-business-1",
+      "title": "Demo Business Task 3",
+      "industry": "retail",
+      "fields": {
+        "context": {
+          "value": "The current business process uses manual work.",
+          "confirmed": true,
+          "source": null
+        },
+        "need": {
+          "value": "The business needs a faster process.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataSource": {
+          "value": "Existing business records.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataFormat": {
+          "value": "CSV files.",
+          "confirmed": false,
+          "source": null
+        },
+        "dataAccess": {
+          "value": "The team receives files from the business.",
+          "confirmed": false,
+          "source": null
+        },
+        "deliverable": {
+          "value": "A working software prototype.",
+          "confirmed": true,
+          "source": null
+        },
+        "deliveryFormat": {
+          "value": "Web application.",
+          "confirmed": false,
+          "source": null
+        },
+        "successMetric": {
+          "value": "Task processing time.",
+          "confirmed": true,
+          "source": null
+        },
+        "successTarget": {
+          "value": "10 minutes per task.",
+          "confirmed": true,
+          "source": null
+        },
+        "acceptanceMethod": {
+          "value": "Measure processing time in a test.",
+          "confirmed": true,
+          "source": null
+        },
+        "deadline": {
+          "value": "14 days",
+          "confirmed": true,
+          "source": null
+        },
+        "constraints": {
+          "value": "Limited development time.",
+          "confirmed": false,
+          "source": null
+        },
+        "users": {
+          "value": "Business employees.",
+          "confirmed": false,
+          "source": null
+        },
+        "usageScenario": {
+          "value": "Employees use the application daily.",
+          "confirmed": false,
+          "source": null
+        },
+        "contact": {
+          "value": "demo@example.org",
+          "confirmed": false,
+          "source": null
+        },
+        "feedbackFormat": {
+          "value": "Feedback through a short survey.",
+          "confirmed": false,
+          "source": null
+        }
+      },
+      "expectedScore": 60,
+      "expectedReadiness": "working",
+      "publishedAt": "2026-12-17T10:00:00Z"
+    },
+    {
+      "id": "seed-task-4",
+      "ownerId": "demo-business-1",
+      "title": "Demo Business Task 4",
+      "industry": "retail",
+      "fields": {
+        "context": {
+          "value": "The current business process uses manual work.",
+          "confirmed": true,
+          "source": null
+        },
+        "need": {
+          "value": "The business needs a faster process.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataSource": {
+          "value": "Existing business records.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataFormat": {
+          "value": "CSV files.",
+          "confirmed": false,
+          "source": null
+        },
+        "dataAccess": {
+          "value": "The team receives files from the business.",
+          "confirmed": false,
+          "source": null
+        },
+        "deliverable": {
+          "value": "A working software prototype.",
+          "confirmed": false,
+          "source": null
+        },
+        "deliveryFormat": {
+          "value": "Web application.",
+          "confirmed": false,
+          "source": null
+        },
+        "successMetric": {
+          "value": "Task processing time.",
+          "confirmed": false,
+          "source": null
+        },
+        "successTarget": {
+          "value": "10 minutes per task.",
+          "confirmed": false,
+          "source": null
+        },
+        "acceptanceMethod": {
+          "value": "Measure processing time in a test.",
+          "confirmed": false,
+          "source": null
+        },
+        "deadline": {
+          "value": "14 days",
+          "confirmed": false,
+          "source": null
+        },
+        "constraints": {
+          "value": "Limited development time.",
+          "confirmed": false,
+          "source": null
+        },
+        "users": {
+          "value": "Business employees.",
+          "confirmed": false,
+          "source": null
+        },
+        "usageScenario": {
+          "value": "Employees use the application daily.",
+          "confirmed": false,
+          "source": null
+        },
+        "contact": {
+          "value": "demo@example.org",
+          "confirmed": false,
+          "source": null
+        },
+        "feedbackFormat": {
+          "value": "Feedback through a short survey.",
+          "confirmed": false,
+          "source": null
+        }
+      },
+      "expectedScore": 30,
+      "expectedReadiness": "draft",
+      "publishedAt": "2026-12-18T10:00:00Z"
+    },
+    {
+      "id": "seed-task-5",
+      "ownerId": "demo-business-1",
+      "title": "Demo Business Task 5",
+      "industry": "retail",
+      "fields": {
+        "context": {
+          "value": "The current business process uses manual work.",
+          "confirmed": true,
+          "source": null
+        },
+        "need": {
+          "value": "The business needs a faster process.",
+          "confirmed": true,
+          "source": null
+        },
+        "dataSource": {
+          "value": "Existing business records.",
+          "confirmed": false,
+          "source": null
+        },
+        "dataFormat": {
+          "value": "CSV files.",
+          "confirmed": false,
+          "source": null
+        },
+        "dataAccess": {
+          "value": "The team receives files from the business.",
+          "confirmed": false,
+          "source": null
+        },
+        "deliverable": {
+          "value": "A working software prototype.",
+          "confirmed": false,
+          "source": null
+        },
+        "deliveryFormat": {
+          "value": "Web application.",
+          "confirmed": false,
+          "source": null
+        },
+        "successMetric": {
+          "value": "Task processing time.",
+          "confirmed": false,
+          "source": null
+        },
+        "successTarget": {
+          "value": "10 minutes per task.",
+          "confirmed": false,
+          "source": null
+        },
+        "acceptanceMethod": {
+          "value": "Measure processing time in a test.",
+          "confirmed": false,
+          "source": null
+        },
+        "deadline": {
+          "value": "14 days",
+          "confirmed": false,
+          "source": null
+        },
+        "constraints": {
+          "value": "Limited development time.",
+          "confirmed": false,
+          "source": null
+        },
+        "users": {
+          "value": "Business employees.",
+          "confirmed": false,
+          "source": null
+        },
+        "usageScenario": {
+          "value": "Employees use the application daily.",
+          "confirmed": false,
+          "source": null
+        },
+        "contact": {
+          "value": "demo@example.org",
+          "confirmed": false,
+          "source": null
+        },
+        "feedbackFormat": {
+          "value": "Feedback through a short survey.",
+          "confirmed": false,
+          "source": null
+        }
+      },
+      "expectedScore": 20,
+      "expectedReadiness": "draft",
+      "publishedAt": "2026-12-19T10:00:00Z"
+    }
+  ],
+  "teams": [
+    {
+      "id": "team-1",
+      "name": "Team Alpha",
+      "interests": [
+        "retail"
+      ],
+      "skills": [
+        "backend"
+      ],
+      "technologies": [
+        "Go",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "id": "team-2",
+      "name": "Team Beta",
+      "interests": [
+        "education"
+      ],
+      "skills": [
+        "frontend"
+      ],
+      "technologies": [
+        "Vue"
+      ]
+    },
+    {
+      "id": "team-3",
+      "name": "Team Gamma",
+      "interests": [
+        "logistics"
+      ],
+      "skills": [
+        "analytics"
+      ],
+      "technologies": [
+        "Python"
+      ]
+    },
+    {
+      "id": "team-4",
+      "name": "Team Delta",
+      "interests": [
+        "retail"
+      ],
+      "skills": [
+        "design"
+      ],
+      "technologies": [
+        "Figma"
+      ]
+    },
+    {
+      "id": "team-5",
+      "name": "Team Epsilon",
+      "interests": [
+        "education"
+      ],
+      "skills": [
+        "backend"
+      ],
+      "technologies": [
+        "Go"
+      ]
+    }
+  ],
+  "proposals": [
+    {
+      "id": "proposal-1",
+      "taskId": "seed-task-1",
+      "teamId": "team-1",
+      "idea": "Solution idea for task 1",
+      "plan": [
+        "Analyze requirements",
+        "Build prototype",
+        "Test solution"
+      ],
+      "durationDays": 14,
+      "prototypeUrl": "",
+      "status": "pending",
+      "createdAt": "2026-12-15T12:00:00Z"
+    },
+    {
+      "id": "proposal-2",
+      "taskId": "seed-task-2",
+      "teamId": "team-2",
+      "idea": "Solution idea for task 2",
+      "plan": [
+        "Analyze requirements",
+        "Build prototype",
+        "Test solution"
+      ],
+      "durationDays": 14,
+      "prototypeUrl": "",
+      "status": "pending",
+      "createdAt": "2026-12-16T12:00:00Z"
+    },
+    {
+      "id": "proposal-3",
+      "taskId": "seed-task-3",
+      "teamId": "team-3",
+      "idea": "Solution idea for task 3",
+      "plan": [
+        "Analyze requirements",
+        "Build prototype",
+        "Test solution"
+      ],
+      "durationDays": 14,
+      "prototypeUrl": "",
+      "status": "pending",
+      "createdAt": "2026-12-17T12:00:00Z"
+    },
+    {
+      "id": "proposal-4",
+      "taskId": "seed-task-4",
+      "teamId": "team-4",
+      "idea": "Solution idea for task 4",
+      "plan": [
+        "Analyze requirements",
+        "Build prototype",
+        "Test solution"
+      ],
+      "durationDays": 14,
+      "prototypeUrl": "",
+      "status": "pending",
+      "createdAt": "2026-12-18T12:00:00Z"
+    },
+    {
+      "id": "proposal-5",
+      "taskId": "seed-task-5",
+      "teamId": "team-5",
+      "idea": "Solution idea for task 5",
+      "plan": [
+        "Analyze requirements",
+        "Build prototype",
+        "Test solution"
+      ],
+      "durationDays": 14,
+      "prototypeUrl": "",
+      "status": "pending",
+      "createdAt": "2026-12-19T12:00:00Z"
+    }
+  ]
+}
