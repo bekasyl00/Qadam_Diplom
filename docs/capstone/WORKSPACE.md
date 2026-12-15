@@ -40,3 +40,13 @@ The team records the temporary owner and deadline in the task.
 
 ## Track B settings
 Branch protection, required PR approval, PR template and WIP limit must be confirmed with the repository administrator. Do not assume these settings are enabled until verified.
+### WIP Limit Enforcement
+
+The WIP limit is controlled manually by the team.
+Each team member must check their current tasks before moving a new task to In Progress.
+
+The Project board does not automatically block additional tasks.
+The team lead and reviewers are responsible for checking this rule.
+
+GitHub Project Board:
+https://github.com/users/zere0802/projects/1
