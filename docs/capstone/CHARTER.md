@@ -46,7 +46,7 @@ The demo uses synthetic input and local demonstration profiles. If the live prov
 
 | ID | Criterion | How to check |
 | --- | --- | --- |
-| SC-01 | The team agrees on the Charter and MVP scope, and the two documents describe the same Must Haves. | Team agreement recorded on a ticket or PR, with the agreed MVP linked from the submission index. |
+| SC-01 | The team agrees on the Charter and MVP scope, and the two documents describe the same Must Haves. | Team agreement recorded in the reviewed [Pull Request #14](https://github.com/bekasyl00/Qadam_Diplom/pull/14), with approval from the team members. The agreed MVP is linked from the submission index.|
 | SC-02 | The four Must Haves pass their checks in the agreed demo setup. The student sees the corrected value after publication and after reloading the card. | Run the agreed demo flow with a live provider, then compare the published field with the value confirmed by the business. |
 | SC-03 | A reviewer can identify the exact starting state and open the materials that existed at kickoff. | Prior-Work Snapshot with date, full commit hash, pinned links, artifact status, and initial risks. |
 | SC-04 | All three members can access the workspace and have assigned tasks. At least one complete chain can be followed from a Charter/MVP criterion to a board ticket, reviewed PR, and commit. | Open the board and RACI, then follow the links from the selected ticket to its PR and commit. |
