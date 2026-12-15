@@ -50,3 +50,24 @@ The team lead and reviewers are responsible for checking this rule.
 
 GitHub Project Board:
 https://github.com/users/zere0802/projects/1
+## QA Checklist
+
+Before moving a task to Done, verify the following:
+
+### For Code Changes
+- [ ] The application builds successfully.
+- [ ] Relevant tests pass.
+- [ ] No critical bugs remain.
+- [ ] The Pull Request is reviewed and approved.
+- [ ] Verification evidence is attached to the task.
+
+### For Documentation Changes
+- [ ] All links work correctly.
+- [ ] Requirements and acceptance criteria are checked.
+- [ ] The document content is complete and accurate.
+- [ ] The Pull Request is reviewed and approved.
+- [ ] Verification evidence is attached to the task.
+
+### Final Review
+- [ ] The reviewer confirms the result.
+- [ ] All acceptance criteria are completed.
