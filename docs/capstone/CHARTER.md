@@ -50,5 +50,8 @@ The demo uses synthetic input and local demonstration profiles. If the live prov
 | SC-02 | The four Must Haves pass their checks in the agreed demo setup. The student sees the corrected value after publication and after reloading the card. | Run the agreed demo flow with a live provider, then compare the published field with the value confirmed by the business. |
 | SC-03 | A reviewer can identify the exact starting state and open the materials that existed at kickoff. | Prior-Work Snapshot with date, full commit hash, pinned links, artifact status, and initial risks. |
 | SC-04 | All three members can access the workspace and have assigned tasks. At least one complete chain can be followed from a Charter/MVP criterion to a board ticket, reviewed PR, and commit. | Open the board and RACI, then follow the links from the selected ticket to its PR and commit. |
+**Current MVP Verification Status (15 December 2026)**
+
+The team tested the four Must Have features using the local demo environment. MVP-01, MVP-03, and MVP-04 passed the manual verification. MVP-02 is blocked because the live AI provider was not connected. The team used AI fallback mode during testing.
 
 The [Assignment 1 index](README.md) lists the deliverables and their owners. The project context draws on the [first pre-defense report](../diploma/REPORT.md).
