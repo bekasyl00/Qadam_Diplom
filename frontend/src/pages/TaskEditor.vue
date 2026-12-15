@@ -163,12 +163,16 @@ function manualCard() {
 }
 async function save() {
   await ensureTask()
+  const workingFields = clone(fields.value)
+  for (const field of Object.values(workingFields)) {
+    if (field.source && field.value !== field.source.quote) field.source = null
+  }
   const updated = await store.api.saveCard(task.value!.id, {
     revision: task.value!.revision,
     title: form.title,
     industry: form.industry,
     answers: sources().filter((source) => source.id !== 'draft'),
-    fields: clone(fields.value),
+    fields: workingFields,
   })
   applyTask(updated)
 }
