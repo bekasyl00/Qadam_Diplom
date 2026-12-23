@@ -7,3 +7,5 @@ import { router } from './router'
 import { autoGrow } from './composables/formControls'
 
 createApp(App).directive('autogrow', autoGrow).use(createPinia()).use(router).mount('#app')
+
+import './stage/stage.css'

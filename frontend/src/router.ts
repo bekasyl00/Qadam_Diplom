@@ -6,8 +6,22 @@ export const router = createRouter({
   routes: [
     { path: '/', redirect: '/catalog' },
     { path: '/welcome', redirect: '/start' },
-    { path: '/login', redirect: '/start' },
-    { path: '/register', redirect: '/start' },
+    {
+      path: '/login',
+      alias: '/register',
+      component: () => import('./stage/Access.vue'),
+      meta: { title: 'Доступ' },
+    },
+    {
+      path: '/delivery/:id',
+      component: () => import('./stage/Delivery.vue'),
+      meta: { title: 'Приёмка проекта' },
+    },
+    {
+      path: '/portfolio/:id',
+      component: () => import('./stage/PublicWork.vue'),
+      meta: { title: 'Портфолио' },
+    },
     { path: '/demo-profile', redirect: '/start' },
     {
       path: '/start',

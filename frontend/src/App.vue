@@ -7,11 +7,14 @@ import AppIcon from './components/AppIcon.vue'
 import RoleSwitcher from './components/RoleSwitcher.vue'
 const store = useWorkspace()
 const route = useRoute()
-onMounted(() => store.refresh())
+onMounted(() => {
+  if (!route.path.startsWith('/portfolio/')) store.refresh()
+})
 </script>
 <template>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
-  <div class="app-shell">
+  <RouterView v-if="route.path.startsWith('/portfolio/')" :key="route.path" />
+  <div v-else class="app-shell">
     <aside class="sidebar">
       <RouterLink to="/catalog" class="brand" aria-label="Qadam — главная">
         <span class="brand-mark"><AppIcon name="ArrowUpRight" :size="27" /></span>qadam<span
@@ -34,7 +37,9 @@ onMounted(() => store.refresh())
         <RouterLink v-if="!store.isTeam" to="/tasks/new" class="nav-item"
           ><AppIcon name="Plus" :size="19" />Разместить задачу</RouterLink
         >
-        <RouterLink to="/how-it-works" class="nav-item"
+        <RouterLink to="/delivery/example" class="nav-item"
+          ><AppIcon name="CheckCircle2" :size="19" />Приёмка · демо</RouterLink
+        ><RouterLink to="/how-it-works" class="nav-item"
           ><AppIcon name="CircleHelp" :size="19" />Как это работает</RouterLink
         >
       </nav>
