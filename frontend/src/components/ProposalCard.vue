@@ -12,6 +12,17 @@ const labels = { pending: 'Ожидает решения', accepted: 'Коман
 </script>
 <template>
   <article class="proposal-card panel" :class="proposal.status">
+    <RouterLink
+      v-if="proposal.status === 'accepted'"
+      class="text-link"
+      :to="
+        '/delivery/' +
+        encodeURIComponent(proposal.id) +
+        '?task=' +
+        encodeURIComponent(proposal.taskId)
+      "
+      >Приёмка и портфолио · демо</RouterLink
+    >
     <div class="proposal-card-head">
       <span class="team-avatar">{{
         (team?.name || 'К')

@@ -20,6 +20,9 @@ import { validateForm } from '../composables/formControls'
 import ScorePanel from '../components/ScorePanel.vue'
 import VoiceRecorder from '../components/VoiceRecorder.vue'
 
+import Interview from '../stage/Interview.vue'
+import Solutions from '../stage/Solutions.vue'
+import { answerText, questions, conflicts, invalidate, type Answer } from '../stage/brief'
 const store = useWorkspace()
 const route = useRoute()
 const router = useRouter()
@@ -54,6 +57,51 @@ watch(
     reviewed.value = false
   },
   { deep: true, flush: 'sync' },
+)
+const warnings = computed(() => conflicts(fields.value))
+function applyInterview(data: Record<string, Answer>, focus: string) {
+  const lines: string[] = []
+  for (const q of questions) {
+    const a = data[q.id]
+    const id = 'interview-' + q.id + '-v' + a.version
+    for (const old of Object.keys(answers.value).filter((k) =>
+      k.startsWith('interview-' + q.id + '-v'),
+    )) {
+      invalidate(fields.value, old)
+      delete answers.value[old]
+    }
+    const text = answerText(a)
+    if (!text) continue
+    answers.value[id] = text
+    lines.push(q.title + ' ' + text)
+    if (
+      q.field === 'need' &&
+      q.id !== (focus === 'impact' || !answerText(data.problem) ? 'impact' : 'problem')
+    )
+      continue
+    if (q.field === 'deadline' && /не указан|не знаю|не определ|без срока/i.test(text)) continue
+    if (!fields.value[q.field].value)
+      fields.value[q.field] = { value: text, confirmed: false, source: { id, quote: text } }
+  }
+  if (!form.title) form.title = ('Заказы · ' + answerText(data[focus])).slice(0, 160)
+  if (!form.draft) form.draft = lines.join('\n').slice(0, 6000)
+  step.value = 3
+  openGroups.value = groups.map((g) => g.key)
+}
+function applySolution(result: string, format: string) {
+  fields.value.deliverable = { value: result, confirmed: false, source: null }
+  fields.value.deliveryFormat = { value: format, confirmed: false, source: null }
+  openGroups.value = groups.map((g) => g.key)
+  store.notify('Результат и формат обновлены в черновике.')
+}
+watch(
+  () => ({ ...answers.value, draft: form.draft }) as Record<string, string>,
+  (next, previous) => {
+    for (const id of Object.keys(previous)) {
+      if (previous[id] !== next[id]) invalidate(fields.value, id)
+    }
+  },
+  { flush: 'sync' },
 )
 function applyTask(value: Task) {
   task.value = value
@@ -163,12 +211,16 @@ function manualCard() {
 }
 async function save() {
   await ensureTask()
+  const workingFields = clone(fields.value)
+  for (const field of Object.values(workingFields)) {
+    if (field.source && field.value !== field.source.quote) field.source = null
+  }
   const updated = await store.api.saveCard(task.value!.id, {
     revision: task.value!.revision,
     title: form.title,
     industry: form.industry,
     answers: sources().filter((source) => source.id !== 'draft'),
-    fields: clone(fields.value),
+    fields: workingFields,
   })
   applyTask(updated)
 }
@@ -293,6 +345,12 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
           Заполнить карточку вручную
         </button>
       </div>
+      <Interview
+        v-if="step === 1 && !busy"
+        :scope="store.actorId + '.' + (route.params.id || 'new')"
+        :start="route.query.interview === '1'"
+        @apply="applyInterview"
+      />
       <form v-if="step === 1" class="panel editor-panel" novalidate @submit.prevent="clarify">
         <span class="soft-icon blue large"><AppIcon name="Lightbulb" :size="24" /></span>
         <h2>Какая задача у вашего бизнеса?</h2>
@@ -418,6 +476,31 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
         </div>
       </div>
       <div v-else>
+        <Solutions v-if="!busy" :fields="fields" @apply="applySolution" />
+        <div class="stage panel" v-if="warnings.length || Object.keys(answers).length">
+          <div class="note warn" v-for="w in warnings" :key="w.question">
+            <b>{{ w.question }}</b>
+            <label v-for="key in w.keys" :key="key"
+              >{{ fieldMeta[key].label
+              }}<input
+                v-model="fields[key].value"
+                :disabled="busy"
+                @input="
+                  () => {
+                    fields[key].source = null
+                    fields[key].confirmed = false
+                  }
+                "
+            /></label>
+          </div>
+          <details v-if="Object.keys(answers).length">
+            <summary>Исходные ответы · {{ Object.keys(answers).length }}</summary>
+            <p>При правке связанные значения сбросятся. Проверьте их заново.</p>
+            <label v-for="(_, id) in answers" :key="id"
+              >{{ id }}<textarea v-model="answers[id]" :disabled="busy" maxlength="3000" />
+            </label>
+          </details>
+        </div>
         <div class="card-editor-heading">
           <div>
             <h2>Проверьте карточку задачи</h2>
@@ -496,6 +579,13 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
                 v-autogrow
                 class="resize-none"
                 v-model="fields[key].value"
+                :class="{ conflicted: warnings.some((w) => w.keys.includes(key)) }"
+                @input="
+                  () => {
+                    fields[key].source = null
+                    fields[key].confirmed = false
+                  }
+                "
                 :rows="key === 'contact' || key === 'deadline' ? 2 : 3"
                 :placeholder="fieldMeta[key].placeholder"
                 maxlength="3000"
@@ -504,7 +594,7 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
                 v-if="fields[key].source && fields[key].source!.quote === fields[key].value"
                 class="field-source"
                 ><AppIcon name="CopyCheck" :size="12" /> Из вашего ответа:
-                {{ fields[key].source!.id }}</span
+                {{ fields[key].source!.id }} · «{{ fields[key].source!.quote }}»</span
               ><span
                 v-if="fields[key].value && !fieldValid(key, fields[key].value)"
                 class="field-warning"

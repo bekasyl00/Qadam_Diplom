@@ -143,6 +143,17 @@ const statuses = { pending: 'На рассмотрении', accepted: 'Кома
           </h3>
           <p class="muted small line-clamp">{{ proposal.idea }}</p>
         </div>
+        <RouterLink
+          v-if="proposal.status === 'accepted'"
+          class="text-link"
+          :to="
+            '/delivery/' +
+            encodeURIComponent(proposal.id) +
+            '?task=' +
+            encodeURIComponent(proposal.taskId)
+          "
+          >Приёмка · демо</RouterLink
+        >
         <RouterLink :to="`/tasks/${proposal.taskId}`" class="button secondary"
           >{{ proposal.status === 'accepted' ? 'К работе' : 'Открыть'
           }}<AppIcon name="ArrowRight" :size="15"

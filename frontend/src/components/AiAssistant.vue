@@ -128,7 +128,9 @@ onBeforeUnmount(() => controller?.abort())
               ><span>Выберите команду и договоритесь о первом результате.</span>
             </li>
           </ol>
-          <button class="button primary" @click="startChat">
+          <RouterLink to="/tasks/new?interview=1" class="button secondary" @click="close"
+            >Помоги найти задачу</RouterLink
+          ><button class="button primary" @click="startChat">
             Задать вопрос <AppIcon name="MessageSquare" :size="18" />
           </button>
         </div>

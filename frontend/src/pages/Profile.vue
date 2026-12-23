@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useWorkspace } from '../stores/workspace'
+import ProjectHistory from '../stage/ProjectHistory.vue'
 import AppIcon from '../components/AppIcon.vue'
 
 const route = useRoute()
@@ -18,7 +19,7 @@ const next = computed(() => {
   const value = typeof route.query.next === 'string' ? route.query.next : ''
   if (
     role.value === 'business' &&
-    /^\/(tasks\/new|business(?:\/.*)?|tasks\/[^/]+\/edit)$/.test(value)
+    /^\/(tasks\/new(?:\?interview=1)?|business(?:\/.*)?|tasks\/[^/]+\/edit)$/.test(value)
   )
     return value
   if (role.value === 'team' && /^\/(applications|tasks\/[^/?#]+(?:#proposal)?)$/.test(value))
@@ -64,6 +65,13 @@ async function applyProfile() {
       <AppIcon name="ArrowLeft" :size="16" />Вернуться в каталог
     </RouterLink>
     <span class="eyebrow">ДЕМОНСТРАЦИОННЫЙ РЕЖИМ</span>
+    <div class="row stage">
+      <RouterLink class="text-link" to="/login">Вход и регистрация · демо</RouterLink
+      ><RouterLink class="text-link" to="/delivery/example?tab=portfolio"
+        >Моё портфолио · демо</RouterLink
+      >
+    </div>
+    <ProjectHistory v-if="store.profile" :actor="store.actorId" :side="store.profile.role" />
     <h1>Кем вы хотите продолжить?</h1>
     <p class="guide-intro">
       Для пятичасового MVP регистрация не нужна. Выберите сторону проекта и покажите полный путь от
