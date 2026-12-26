@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, inject } from 'vue'
 import { type Side, type Criterion, type Verdict, accepted, last } from './project'
 import { safeUrl } from '../domain/scoring'
 const props = defineProps<{ item: Criterion; side: Side; closed: boolean }>()
+const command = inject<(body: object) => void>('deliveryCommand')
 const text = ref('')
 const reason = ref('')
 const verdict = ref<Verdict>('Принято')
 const pending = computed(() => !!last(props.item) && !last(props.item)?.verdict)
 function send() {
   if (props.closed || pending.value || accepted(props.item) || !text.value.trim()) return
+  if (command) return command({ action: 'submit', id: props.item.id, evidence: text.value })
   props.item.history.push({ evidence: text.value, sent: new Date().toLocaleString('ru') })
   text.value = ''
 }
@@ -16,6 +18,7 @@ function check() {
   const a = last(props.item)
   if (props.closed || !a || a.verdict || (!reason.value.trim() && verdict.value !== 'Принято'))
     return
+  if (command) return command({ action: 'check', id: props.item.id, verdict: verdict.value, reason: reason.value })
   Object.assign(a, {
     checked: new Date().toLocaleString('ru'),
     reason: reason.value,

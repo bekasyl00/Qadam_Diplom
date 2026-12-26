@@ -196,6 +196,14 @@ func (s *Store) Decide(ctx context.Context, id, ownerID, status string) (Offer, 
 		if err != nil {
 			return Offer{}, err
 		}
+		if status == "accepted" {
+			_, err = tx.ExecContext(ctx, `INSERT INTO delivery_projects(offer_id,snapshot,state)
+				SELECT $1,confirmed_snapshot,jsonb_build_object('Scope',confirmed_snapshot#>>'{fields,deliverable,value}',
+					'Deadline',confirmed_snapshot#>>'{fields,deadline,value}') FROM tasks WHERE id=$2`, id, taskID)
+			if err != nil {
+				return Offer{}, err
+			}
+		}
 	}
 	if err := s.tasks.RefreshWorkStatus(ctx, tx, taskID); err != nil {
 		return Offer{}, err
