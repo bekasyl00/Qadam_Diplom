@@ -6,6 +6,8 @@ import { actorHeaders } from '../services/api-contract'
 import type { publicEntry } from './project'
 
 type Row = {
+  project: string
+  student: string
   id: string
   role: 'student' | 'lead' | 'customer'
   material: NonNullable<ReturnType<typeof publicEntry>>
@@ -24,7 +26,7 @@ async function request(row?: Row, action?: string) {
   error.value = ''
   try {
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await sessionFetch(base + '/portfolio/' + encodeURIComponent(props.id), {
+    const response = await sessionFetch(base + '/portfolio/' + encodeURIComponent(row?.project || props.id), {
       method: row ? 'POST' : 'GET',
       headers: { ...actorHeaders(store.actorId), 'Content-Type': 'application/json' },
       body: row ? JSON.stringify({
@@ -35,7 +37,7 @@ async function request(row?: Row, action?: string) {
     })
     if (!response.ok) {
       error.value = response.status === 409 ? 'Запись изменена. Обновите список.' :
-        response.status === 503 ? 'Ожидается подключение принятых этапов и профилей.' :
+        response.status === 503 ? 'Сервис портфолио временно недоступен.' :
         'Проверьте права и соединение.'
       return
     }
@@ -57,6 +59,7 @@ onMounted(() => request())
   <button type="button" :disabled="busy" @click="request()">Обновить список</button>
   <fieldset v-for="row in rows" :key="row.id" :disabled="busy" class="stage panel">
     <legend>{{ row.material.title }} · {{ row.material.stage }} · {{ row.material.date }}</legend>
+    <p v-if="row.role !== 'student'">Участник · {{ row.student }}</p>
     <p>{{ row.material.role }} · {{ row.material.tech }}</p>
     <template v-if="row.role === 'student' && !row.published">
       <label>Личный вклад<textarea v-model.trim="row.material.work" maxlength="2000" /></label>
