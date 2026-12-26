@@ -7,6 +7,8 @@ import {
   progress,
   score,
   validList,
+  validMarks,
+  keys,
   closable,
   decide,
   visible,
@@ -107,5 +109,29 @@ describe('Stage 1', () => {
     expect(JSON.stringify(publicEntry(p, e))).not.toContain('private')
     e.published = false
     expect(publicEntry(p, e)).toBeNull()
+  })
+})
+
+describe('Delivery safeguards', () => {
+  it('requires distinct approvals and criterion IDs', () => {
+    const p = example()
+    for (const c of p.criteria)
+      c.history.push({ sent: '1', evidence: 'CSV', verdict: 'Принято' })
+    p.agreed = ['team', 'team']
+    expect(closable(p)).toBe(false)
+    p.agreed = ['team', 'business']
+    expect(closable(p)).toBe(true)
+    p.criteria[1].id = p.criteria[0].id
+    expect(closable(p)).toBe(false)
+  })
+  it('requires explanations and permits only agreed fractions', () => {
+    const p = example()
+    expect(validMarks(p)).toBe(false)
+    for (const k of keys) p.notes[k] = 'Проверено'
+    p.marks.time = 0.5
+    expect(validMarks(p)).toBe(true)
+    expect(score(p)).toBe(95)
+    p.marks.time = 0.75
+    expect(validMarks(p)).toBe(false)
   })
 })
