@@ -8,4 +8,8 @@ Create actor bindings only from verified onboarding records. The actor UUID must
 
 GET /api/auth/session returns data with accountId, actorId, role, name, devices, csrf. Writes need X-CSRF-Token. POST /api/auth/logout-all revokes all local devices. Do not cache session data. The login limiter uses the immediate peer address, so set client-aware limits at the trusted ingress too.
 
-Before deployment check revoked membership, foreign draft IDs, CSRF, callback replay, unverified accounts, OTP, session expiry, duplicate tabs and pre-existing task handlers. Project invitation management and automated provisioning are pending.
+Before deployment check revoked membership, foreign draft IDs, CSRF, callback replay, unverified accounts, OTP, session expiry, duplicate tabs and pre-existing task handlers. Automated provisioning and invitation notifications are pending.
+
+## Single-project invitations
+
+After selection the bound business owner can send a project invitation using an account UUID. POST /api/auth/invitations takes action invite, offerId, target and role (manager or teacher). The recipient sends action accept with offerId within seven days. The owner can send revoke with offerId and target. Share the offer ID through a verified channel. Manager actions are limited to that delivery and teachers can only read. The delivery service in QADAM-19 must enforce these permissions. Exercise invite, accept, read, revoke and a second read in the same open tab. Test a different offer and a teacher write as denied. Membership never creates an actor binding. The organization's verified_at records independent verification.

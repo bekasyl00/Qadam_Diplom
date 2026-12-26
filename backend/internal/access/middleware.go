@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"vibe-moggers/backend/internal/httpapi"
 )
@@ -104,6 +105,10 @@ func Protect(db *sql.DB, logger *slog.Logger, next http.Handler) http.Handler {
 				return
 			}
 		}
+		if r.URL.Path=="/api/auth/invitations" {
+			invitations(db,logger,w,r)
+			return
+		}
 		s,err:=lookup(db,r)
 		if err!=nil {
 			fail(err)
@@ -116,6 +121,11 @@ func Protect(db *sql.DB, logger *slog.Logger, next http.Handler) http.Handler {
 			http.SetCookie(w,&http.Cookie{Name:cookie,Path:"/",Secure:true,HttpOnly:true,MaxAge:-1})
 			httpapi.Data(w,200,nil)
 		default:
+			if id,ok:=strings.CutPrefix(r.URL.Path,"/api/delivery/"); ok && httpapi.UUID(id) {
+				// The delivery handler requires an active project membership.
+				next.ServeHTTP(w,r)
+				return
+			}
 			if s.Actor=="" {
 				fail(httpapi.Problem(403,"unassigned","Роль ещё не назначена."))
 				return
