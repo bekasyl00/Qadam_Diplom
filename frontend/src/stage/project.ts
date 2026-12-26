@@ -124,6 +124,7 @@ export function newEntry(tech: string): Entry {
 export function validList(list: Criterion[]) {
   return (
     list.length > 0 &&
+    new Set(list.map((c) => c.id)).size === list.length &&
     list.every(
       (c) =>
         c.condition.trim() &&
@@ -140,6 +141,9 @@ export const accepted = (c: Criterion) => last(c)?.verdict === 'Принято'
 export function progress(p: Project) {
   return p.criteria.reduce((n, c) => n + (accepted(c) ? c.weight : 0), 0)
 }
+export function validMarks(p: Project) {
+  return keys.every((k) => [0, 0.5, 1].includes(p.marks[k]) && !!p.notes[k]?.trim())
+}
 export const keys = Object.keys(weights) as Mark[]
 export function score(p: Project) {
   return Math.round(keys.reduce((n, k) => n + weights[k] * p.marks[k], 0))
@@ -147,7 +151,9 @@ export function score(p: Project) {
 export function closable(p: Project) {
   return (
     !p.closed &&
-    p.agreed.length === 2 &&
+    validList(p.criteria) &&
+    p.agreed.includes('team') &&
+    p.agreed.includes('business') &&
     p.criteria.some(accepted) &&
     p.criteria.every((c) => accepted(c) || (!c.required && (!last(c) || last(c)?.verdict))) &&
     p.changes.every((c) => c.decision)

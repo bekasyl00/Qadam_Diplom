@@ -7,6 +7,7 @@ import {
   type Side,
   sides,
   validList,
+  validMarks,
   progress,
   criterion,
   score,
@@ -37,7 +38,8 @@ function approve() {
     p.value.agreed.push(side.value)
 }
 function finish() {
-  if (closable(p.value) && side.value === 'business') p.value.closed = Date.now()
+  if (closable(p.value) && validMarks(p.value) && side.value === 'business')
+    p.value.closed = Date.now()
 }
 </script>
 <template>
@@ -183,6 +185,7 @@ function finish() {
             Согласуйте список, примите хотя бы один этап и все обязательные пункты, завершите
             открытые проверки и запросы изменений.
           </p>
+          <p v-else-if="!validMarks(p)">Заказчику нужно обосновать каждую оценку.</p>
           <button v-else-if="side === 'business'" class="button primary" @click="finish">
             Подтвердить {{ score(p) }} / 100 и закрыть проект
           </button></template
