@@ -1,3 +1,4 @@
+import { secure, loadSession, session, logout } from '../services/session'
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { DemoApi } from '../services/demo-api'
@@ -5,7 +6,7 @@ import { HttpApi } from '../services/http-api'
 import type { LocalProfile, Task, Team } from '../domain/types'
 
 export const useWorkspace = defineStore('workspace', () => {
-  const actorId = ref(readActor())
+  const actorId = ref(secure ? 'guest' : readActor())
   const demoApi = new DemoApi(() => actorId.value, localStorage)
   const liveApi = new HttpApi(() => actorId.value)
   const api = computed(() => (import.meta.env.VITE_DATA_MODE === 'demo' ? demoApi : liveApi))
@@ -17,6 +18,10 @@ export const useWorkspace = defineStore('workspace', () => {
   const error = ref('')
   const loaded = ref(false)
   const profile = computed<LocalProfile | null>(() => {
+    if (secure) {
+      const s = session.value
+      return s?.role ? { id: actorId.value, role: s.role, name: s.name } : null
+    }
     if (actorId.value === 'demo-business-1')
       return { id: actorId.value, role: 'business', name: 'Бизнес Qadam' }
     const team = teams.value.find((item) => item.id === actorId.value)
@@ -46,6 +51,15 @@ export const useWorkspace = defineStore('workspace', () => {
     loading.value = true
     error.value = ''
     try {
+      if (secure) {
+        const s = await loadSession()
+        if (request !== requestId) return
+        actorId.value = s?.actorId || 'guest'
+        mine.value = []
+        catalog.value = []
+        teams.value = []
+        if (!s?.role) return
+      }
       const [tasks, profiles, own] = await Promise.all([
         api.value.listTasks(),
         api.value.listTeams(),
@@ -66,6 +80,10 @@ export const useWorkspace = defineStore('workspace', () => {
     }
   }
   async function selectActor(id: string) {
+    if (secure) {
+      location.assign('/login')
+      return
+    }
     const allowed =
       id === 'guest' || id === 'demo-business-1' || teams.value.some((t) => t.id === id)
     if (!allowed) throw new Error('Выбранный демонстрационный профиль не найден.')
@@ -80,6 +98,7 @@ export const useWorkspace = defineStore('workspace', () => {
     await refresh()
   }
   async function leaveProfile() {
+    if (secure) return logout()
     await selectActor('guest')
   }
   return {

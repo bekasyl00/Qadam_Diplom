@@ -1,3 +1,4 @@
+import { secure } from './session'
 import type { Fields, Industry, Proposal, ScoreGroup, Snapshot, Task, Team } from '../domain/types'
 import { emptyFields, groups } from '../domain/scoring'
 
@@ -5,13 +6,14 @@ const businessId = '10000000-0000-4000-8000-000000000001'
 const teamPrefix = '00000000-0000-4000-8000-00000000000'
 
 export function actorHeaders(actor: string): Record<string, string> {
-  if (actor === 'guest') return {}
+  if (secure || actor === 'guest') return {}
   if (actor === 'demo-business-1') return { 'X-Demo-Actor': `business:${businessId}` }
   if (/^team-[1-5]$/.test(actor)) return { 'X-Demo-Actor': `team:${teamPrefix}${actor.slice(-1)}` }
   return { 'X-Demo-Actor': `team:${actor}` }
 }
 
 function teamId(id: string) {
+  if (secure) return id
   return id.startsWith(teamPrefix) && /^[1-5]$/.test(id.slice(teamPrefix.length))
     ? `team-${id.slice(-1)}`
     : id
@@ -49,7 +51,7 @@ export function taskFromApi(value: WireTask): Task {
       : null
   return {
     id: value.id,
-    ownerId: value.ownerId === businessId ? 'demo-business-1' : value.ownerId || '',
+    ownerId: !secure && value.ownerId === businessId ? 'demo-business-1' : value.ownerId || '',
     title: value.title || '',
     industry: value.industry || ('services' as Industry),
     draft: value.draft || '',
