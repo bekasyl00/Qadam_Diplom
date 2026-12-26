@@ -14,3 +14,17 @@ func TestExactRevision(t *testing.T) {
 		t.Fatal("invalid provenance")
 	}
 }
+
+func TestCannotDropPriorSourceVersion(t *testing.T) {
+	task := Task{Revision: 4, WorkingFields: rating.EmptyFields(),
+		Answers: []Answer{{ID: "date", Text: "до пятницы", Version: 3}}}
+	task.WorkingFields["deadline"] = rating.Field{Value: str("до пятницы"),
+		Source: &rating.Source{ID: "date", Quote: "до пятницы", Version: 3}}
+	changed := []Answer{{ID: "date", Text: "не до пятницы"}}
+	err := task.edit(EditInput{Answers: &changed, Fields: map[string]rating.Field{
+		"deadline": {Value: str("до пятницы"), Source: &rating.Source{ID: "date", Quote: "до пятницы"}},
+	}})
+	if err == nil {
+		t.Fatal("accepted a stale quote without its existing version")
+	}
+}

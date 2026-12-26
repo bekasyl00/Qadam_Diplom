@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sessionFetch } from '../services/session'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { actorHeaders } from '../services/api-contract'
 import { questions as defaults, type Question, answerText, type Answer } from './brief'
 import { localDraft } from './local'
@@ -22,12 +22,21 @@ const { state: d, error } = live
 const saving = ref(false)
 const message = ref('')
 let revision = 0
+let generation = 0
+onBeforeUnmount(() => { generation++ })
+function requestGuard() {
+  const token = ++generation
+  const actor = props.actor
+  const scope = props.scope
+  return () => token === generation && actor === props.actor && scope === props.scope
+}
 let retry = () => sync(false)
 async function sync(write: boolean, index = 0) {
   if (!live) {
     d.value.index = index
     return
   }
+  const active = requestGuard()
   saving.value = true
   message.value = ''
   retry = () => sync(write, index)
@@ -46,6 +55,7 @@ async function sync(write: boolean, index = 0) {
       body: write ? JSON.stringify({ revision, answers }) : undefined,
       signal: AbortSignal.timeout(20000),
     })
+    if (!active()) return
     if (response.status === 409) {
       retry = () => sync(false)
       message.value = 'Ответы изменены. Повтор загрузит серверную версию вместо ваших изменений.'
@@ -57,6 +67,7 @@ async function sync(write: boolean, index = 0) {
     }
     if (!response.ok) throw Error()
     const { data } = await response.json()
+    if (!active()) return
     catalog.value = data.questions
     for (const q of catalog.value) {
       const a: Answer = data.state.answers[q.id] || { choices: [], text: '', unknown: false, version: 0 }
@@ -107,6 +118,8 @@ watch(() => d.value.index, (index, previous) => {
 }, { flush: 'sync' })
 let lastFinish = false
 async function advance(finish: boolean, current: number) {
+  const active = requestGuard()
+  const actor = workspace.actorId
   lastFinish = finish
   lastIndex = current
   loadingGuide.value = true
@@ -125,15 +138,20 @@ async function advance(finish: boolean, current: number) {
     })
     if (!response.ok) throw Error()
     const { data } = await response.json()
+    if (!active() || actor !== workspace.actorId) return
+    if (Object.values(facts).some(f => {
+      const a = d.value.answers[f.id]
+      return a.version !== f.version || answerText(a) !== f.value || a.unknown !== f.unknown
+    })) throw Error()
     suggestions.value = data.hypotheses.filter((h: { id: string; value: string; version: number }) =>
       facts[h.id]?.value === h.value && facts[h.id].version === h.version)
     trail.value.push(current)
     const next = guideQuestions.findIndex(q => q.id === data.next)
     jump(finish || next < 0 ? guideQuestions.length : next)
   } catch {
-    guideError.value = true
+    if (active()) guideError.value = true
   } finally {
-    loadingGuide.value = false
+    if (active()) loadingGuide.value = false
   }
 }
 const hypotheses = computed(() => workspace.mode === 'api' ? suggestions.value :
