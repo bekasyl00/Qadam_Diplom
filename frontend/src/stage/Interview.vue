@@ -2,8 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { questions, answerText, type Answer } from './brief'
 import { localDraft } from './local'
-import { actorHeaders } from '../services/api-contract'
-import { useWorkspace } from '../stores/workspace'
 import VoiceRecorder from '../components/VoiceRecorder.vue'
 const props = defineProps<{ scope: string; start: boolean }>()
 const emit = defineEmits<{ apply: [answers: Record<string, Answer>, focus: string] }>()
@@ -20,30 +18,48 @@ const help = ref(false)
 const facts = computed(() =>
   questions.map((q) => ({ ...q, value: answerText(d.value.answers[q.id]) })).filter((q) => q.value),
 )
+import { actorHeaders as guideHeaders } from '../services/api-contract'
+import { useWorkspace } from '../stores/workspace'
+import { questions as guideQuestions } from './brief'
 const workspace = useWorkspace()
 const trail = ref<number[]>([])
 const loadingGuide = ref(false)
 const guideError = ref(false)
 const suggestions = ref<{ id: string; value: string; version: number }[]>([])
-let lastFinish = false
-async function advance(finish = false) {
-  lastFinish = finish
-  const current = d.value.index
-  if (workspace.mode === 'demo') {
-    d.value.index = finish ? questions.length : current + 1
+let lastIndex = 0
+let redirecting = false
+function jump(index: number) {
+  redirecting = true
+  d.value.index = index
+  redirecting = false
+}
+watch(() => d.value.index, (index, previous) => {
+  if (redirecting || workspace.mode !== 'api') return
+  if (index < previous) {
+    if (index === 0 && !Object.values(d.value.answers).some(a => a.unknown || answerText(a))) {
+      trail.value = []
+      return
+    }
+    jump(trail.value.pop() ?? index)
     return
   }
+  void advance(index >= guideQuestions.length, previous)
+}, { flush: 'sync' })
+let lastFinish = false
+async function advance(finish: boolean, current: number) {
+  lastFinish = finish
+  lastIndex = current
   loadingGuide.value = true
   guideError.value = false
   try {
-    const facts = Object.fromEntries(questions.map(({ id }) => {
+    const facts = Object.fromEntries(guideQuestions.map(({ id }) => {
       const a = d.value.answers[id]
       return [id, { id, value: answerText(a), version: a.version, unknown: a.unknown }]
     }))
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
     const response = await fetch(base + '/ai/interview', {
       method: 'POST',
-      headers: { ...actorHeaders(workspace.actorId), 'Content-Type': 'application/json' },
+      headers: { ...guideHeaders(workspace.actorId), 'Content-Type': 'application/json' },
       body: JSON.stringify(facts),
       signal: AbortSignal.timeout(15000),
     })
@@ -52,8 +68,8 @@ async function advance(finish = false) {
     suggestions.value = data.hypotheses.filter((h: { id: string; value: string; version: number }) =>
       facts[h.id]?.value === h.value && facts[h.id].version === h.version)
     trail.value.push(current)
-    const next = questions.findIndex(q => q.id === data.next)
-    d.value.index = finish || next < 0 ? questions.length : next
+    const next = guideQuestions.findIndex(q => q.id === data.next)
+    jump(finish || next < 0 ? guideQuestions.length : next)
   } catch {
     guideError.value = true
   } finally {
@@ -71,8 +87,6 @@ watch(
 )
 function restart() {
   if (!window.confirm('Удалить локальные ответы интервью?')) return
-  trail.value = []
-  suggestions.value = []
   d.value.index = 0
   for (const a of Object.values(d.value.answers)) {
     a.text = ''
@@ -93,7 +107,11 @@ function choose(value: string) {
 }
 </script>
 <template>
-  <section class="panel stage">
+  <p v-if="loadingGuide">Выбираем следующий вопрос…</p>
+  <p v-else-if="guideError" role="alert">Проверьте вход и соединение.
+    <button @click="advance(lastFinish, lastIndex)">Повторить</button>
+  </p>
+  <section v-show="!loadingGuide && !guideError" class="panel stage">
     <div class="row">
       <button class="text-link" @click="open = !open">
         {{ open ? 'Пауза' : d.index ? 'Продолжить интервью' : 'Помоги найти задачу' }}</button
@@ -101,9 +119,7 @@ function choose(value: string) {
     </div>
     <button v-if="open && facts.length" class="text-link" @click="restart">Начать заново</button>
     <p v-if="error" role="alert">Не удалось сохранить ответы.</p>
-    <p v-if="loadingGuide">Выбираем следующий вопрос…</p>
-    <p v-if="guideError" role="alert">Проверьте соединение и вход. <button @click="advance(lastFinish)">Повторить</button></p>
-    <template v-if="open && !loadingGuide">
+    <template v-if="open">
       <template v-if="question">
         <small>Вопрос {{ d.index + 1 }} из {{ questions.length }}</small>
         <h2>{{ question.id === 'problem' && /вручную/i.test(d.answers.process.text) ? 'На что уходит больше всего времени и когда произошла последняя ошибка?' : question.title }}</h2>
@@ -149,7 +165,7 @@ function choose(value: string) {
         </div>
         <p v-if="help" class="note">{{ question.hint }}</p>
         <div class="row">
-          <button class="button primary" :disabled="!answerText(answer)" @click="advance()">
+          <button class="button primary" :disabled="!answerText(answer)" @click="d.index++">
             Далее
           </button>
           <button
@@ -160,13 +176,13 @@ function choose(value: string) {
                 answer.text = ''
                 answer.unknown = true
                 answer.version++
-                advance()
+                d.index++
               }
             "
           >
             Не знаю
           </button>
-          <button class="text-link" @click="advance(true)">Завершить сейчас</button>
+          <button class="text-link" @click="d.index = questions.length">Завершить сейчас</button>
         </div>
       </template>
       <template v-else>
@@ -189,7 +205,7 @@ function choose(value: string) {
         </button>
         <p>Перенесутся известные ответы. Проверьте их перед подтверждением.</p>
       </template>
-      <button v-if="d.index" class="text-link" @click="d.index = trail.pop() ?? d.index - 1">Назад</button>
+      <button v-if="d.index" class="text-link" @click="d.index--">Назад</button>
     </template>
   </section>
 </template>
