@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { sessionFetch } from '../services/session'
+import { actorHeaders } from '../services/api-contract'
 import { useWorkspace } from '../stores/workspace'
 import {
   clone,
@@ -58,11 +60,54 @@ watch(
   },
   { deep: true, flush: 'sync' },
 )
+const semantic = ref<NonNullable<Task['conflicts']>>([])
+const checking = ref(false)
+const checkStatus = ref('')
+const pairsInput = computed(() => {
+  const keys: FieldKey[] = ['need', 'constraints', 'deliverable', 'deadline', 'dataAccess',
+    'dataSource', 'successMetric', 'successTarget']
+  return JSON.stringify(Object.fromEntries(keys.map(k => [k, fields.value[k].value || ''])))
+})
+let generation = 0
+watch([pairsInput, () => store.actorId, () => route.params.id], () => {
+  generation++
+  semantic.value = []
+  checking.value = false
+  checkStatus.value = ''
+}, { flush: 'sync' })
+async function checkRequirements() {
+  const request = ++generation
+  checking.value = true
+  checkStatus.value = ''
+  try {
+    const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+    const response = await sessionFetch(base + '/ai/conflicts', {
+      method: 'POST',
+      headers: { ...actorHeaders(store.actorId), 'Content-Type': 'application/json' },
+      body: pairsInput.value,
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!response.ok) throw Error()
+    const { data } = await response.json()
+    if (generation !== request) return
+    semantic.value = data
+    checkStatus.value = data.length ? 'Проверьте отмеченные пары полей.' : 'ИИ не выявил противоречий в проверенных парах.'
+  } catch {
+    if (generation === request) checkStatus.value = 'Проверка недоступна. Повторите запрос.'
+  } finally {
+    if (generation === request) checking.value = false
+  }
+}
 const warnings = computed(() => {
   const current = conflicts(fields.value)
   for (const issue of task.value?.conflicts || []) {
     if (issue.keys.every((k, i) => (fields.value[k].value || '') === issue.fragments[i]) &&
         !current.some(w => w.question === issue.question)) current.push(issue)
+  }
+  for (const issue of semantic.value) {
+    if (!current.some(w => w.question === issue.question ||
+      (w.keys.length === issue.keys.length && w.keys.every(k => issue.keys.includes(k)))))
+      current.push(issue)
   }
   return current
 })
@@ -499,6 +544,13 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
         </div>
       </div>
       <div v-else>
+        <div v-if="store.mode === 'api'" class="stage panel">
+          <button type="button" class="button secondary" :disabled="busy || checking" @click="checkRequirements">
+            {{ checking ? 'Проверяем…' : 'Проверить требования с помощью ИИ' }}
+          </button>
+          <small>Для сравнения отправляются требования, сроки, источники данных, условия доступа и показатели. Поле контактов исключено.</small>
+          <p v-if="checkStatus" role="status">{{ checkStatus }}</p>
+        </div>
         <Solutions v-if="!busy" :fields="fields" @apply="applySolution" />
         <div class="stage panel" v-if="warnings.length || Object.keys(answers).length">
           <div class="note warn" v-for="w in warnings" :key="w.question">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ServerPortfolio from './ServerPortfolio.vue'
 import { ref, provide, onMounted, computed } from 'vue'
 import {
   type Project,
@@ -175,4 +176,8 @@ onMounted(() => request())
       <Reputation v-if="project.hasReviews" :project="project" :side="project.side" />
     </template>
   </fieldset>
+  <section v-if="project && !project.readOnly" class="stage panel">
+    <h3>Портфолио</h3>
+    <ServerPortfolio :key="project.revision" :id="props.id" />
+  </section>
 </template>

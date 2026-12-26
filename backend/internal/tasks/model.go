@@ -161,7 +161,9 @@ func (t *Task) edit(in EditInput) error {
 				errs["fields."+key] = "Maximum 10000 characters; NUL is not allowed."
 			}
 		}
-		if f.Source != nil && f.Source.Version == 0 {
+		prior := t.WorkingFields[key].Source
+		if f.Source != nil && f.Source.Version == 0 &&
+			(prior == nil || prior.ID != f.Source.ID || prior.Version == 0) {
 			copy := *f.Source
 			copy.Version = sources[copy.ID].Version
 			f.Source = &copy

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ServerPortfolio from './ServerPortfolio.vue'
 import { computed, ref, onUnmounted } from 'vue'
 import { projectHistory } from './local'
 import { visible, type Side } from './project'
@@ -44,6 +45,10 @@ const ratings = computed(() =>
 </script>
 <template>
   <section v-if="live" class="stage panel">
+    <template v-if="props.side === 'team'">
+      <h3>Мои принятые этапы</h3>
+      <ServerPortfolio :key="props.actor" id="mine" />
+    </template>
     <h3>Репутация</h3>
     <p v-if="stats">
       {{

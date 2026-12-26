@@ -87,6 +87,10 @@ func Protect(db *sql.DB, logger *slog.Logger, next http.Handler) http.Handler {
 			}
 			httpapi.Fail(w,logger,err)
 		}
+		if id, public := strings.CutPrefix(r.URL.Path, "/api/public/portfolio/"); public && r.Method == http.MethodGet && httpapi.UUID(id) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if !ok {
 			fail(httpapi.Problem(503,"auth_unavailable","Keycloak is not configured."))
 			return
