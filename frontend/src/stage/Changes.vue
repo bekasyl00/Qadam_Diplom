@@ -8,7 +8,8 @@ function canChange(p: Project) {
 }
 function respond(i: number, ok: boolean) {
   const c = props.project.changes[i] as Project['changes'][number] & { id?: number }
-  if (command) return command({ action: ok ? 'accept' : 'reject', requestId: c.id, reply: replies.value[i] })
+  if (command)
+    return command({ action: ok ? 'accept' : 'reject', requestId: c.id, reply: replies.value[i] })
   decide(props.project, c, props.side, ok, replies.value[i])
 }
 const field = ref<'scope' | 'deadline'>('scope')
@@ -20,10 +21,14 @@ function submit() {
   const p = props.project
   if (!canChange(p)) return
   if (after.value === p[field.value] || !after.value || !reason.value || !impact.value) return
-  if (command) return command({
-    action: 'propose', field: field.value, after: after.value,
-    reason: reason.value, impact: impact.value,
-  })
+  if (command)
+    return command({
+      action: 'propose',
+      field: field.value,
+      after: after.value,
+      reason: reason.value,
+      impact: impact.value,
+    })
   p.changes.push({
     field: field.value,
     author: props.side,
