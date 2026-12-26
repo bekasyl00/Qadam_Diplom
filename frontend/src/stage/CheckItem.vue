@@ -18,7 +18,13 @@ function check() {
   const a = last(props.item)
   if (props.closed || !a || a.verdict || (!reason.value.trim() && verdict.value !== 'Принято'))
     return
-  if (command) return command({ action: 'check', id: props.item.id, verdict: verdict.value, reason: reason.value })
+  if (command)
+    return command({
+      action: 'check',
+      id: props.item.id,
+      verdict: verdict.value,
+      reason: reason.value,
+    })
   Object.assign(a, {
     checked: new Date().toLocaleString('ru'),
     reason: reason.value,

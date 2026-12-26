@@ -5,7 +5,8 @@ import { useWorkspace } from '../stores/workspace'
 import { example, type Project } from './project'
 import Board from './Board.vue'
 import LiveDelivery from './LiveDelivery.vue'
-const live = import.meta.env.VITE_DATA_MODE !== 'demo' && import.meta.env.VITE_AUTH_MODE === 'keycloak'
+const live =
+  import.meta.env.VITE_DATA_MODE !== 'demo' && import.meta.env.VITE_AUTH_MODE === 'keycloak'
 const route = useRoute()
 const store = useWorkspace()
 const boardKey = computed(() => JSON.stringify([route.params.id, route.query.task, store.actorId]))

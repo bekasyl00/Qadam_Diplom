@@ -1,6 +1,18 @@
 <script setup lang="ts">
 import { ref, provide, onMounted, computed } from 'vue'
-import { type Project, type Side, criterion, validList, example, sides, labels, keys, weights, score, closable } from './project'
+import {
+  type Project,
+  type Side,
+  criterion,
+  validList,
+  example,
+  sides,
+  labels,
+  keys,
+  weights,
+  score,
+  closable,
+} from './project'
 import CheckItem from './CheckItem.vue'
 import Changes from './Changes.vue'
 import Reputation from './Reputation.vue'
@@ -23,10 +35,17 @@ const error = ref('')
 const initial = ref('')
 function definitions(p: Remote) {
   return p.criteria.map(({ id, action, condition, result, required, weight }) => ({
-    id, action, condition, result, required, weight,
+    id,
+    action,
+    condition,
+    result,
+    required,
+    weight,
   }))
 }
-const changed = computed(() => project.value && JSON.stringify(definitions(project.value)) !== initial.value)
+const changed = computed(
+  () => project.value && JSON.stringify(definitions(project.value)) !== initial.value,
+)
 async function request(body?: object) {
   if (pending.value) return
   pending.value = true
@@ -38,7 +57,9 @@ async function request(body?: object) {
     if (!auth.ok) throw Error('Не удалось проверить сеанс')
     const { data } = await auth.json()
     const res = await fetch('/api/delivery/' + encodeURIComponent(props.id), {
-      cache: 'no-store', signal, method: body ? 'POST' : 'GET',
+      cache: 'no-store',
+      signal,
+      method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': data.csrf },
       body: body ? JSON.stringify({ ...body, revision: project.value?.revision }) : undefined,
     })
@@ -53,7 +74,9 @@ async function request(body?: object) {
     initial.value = JSON.stringify(definitions(p))
     if (!p.criteria.length) {
       const f = p.fields
-      p.criteria = [criterion(100, f.successMetric?.value, f.acceptanceMethod?.value, f.successTarget?.value)]
+      p.criteria = [
+        criterion(100, f.successMetric?.value, f.acceptanceMethod?.value, f.successTarget?.value),
+      ]
     }
     const defaults = example()
     p.marks ??= defaults.marks
@@ -73,9 +96,17 @@ onMounted(() => request())
   <button class="text-link" :disabled="pending" @click="request()">
     {{ pending ? 'Загрузка…' : 'Обновить проект' }}
   </button>
-  <fieldset class="stage" v-if="project" :key="project.revision" :disabled="pending || project.readOnly">
+  <fieldset
+    class="stage"
+    v-if="project"
+    :key="project.revision"
+    :disabled="pending || project.readOnly"
+  >
     <h2>{{ project.title }} · {{ sides[project.side] }}</h2>
-    <p>Полнота {{ project.readiness }}/100 · Прогресс {{ project.progress }}% · Результат {{ project.result ?? 'После приёмки' }}</p>
+    <p>
+      Полнота {{ project.readiness }}/100 · Прогресс {{ project.progress }}% · Результат
+      {{ project.result ?? 'После приёмки' }}
+    </p>
     <template v-if="project.agreed.length < 2">
       <h3>Критерии · согласовано {{ project.agreed.length }}/2</h3>
       <article class="panel stage" v-for="(item, i) in project.criteria" :key="item.id">
@@ -87,27 +118,57 @@ onMounted(() => request())
         <button @click="project.criteria.splice(i, 1)">Удалить</button>
       </article>
       <button @click="project.criteria.push(criterion())">Добавить проверку</button>
-      <button v-if="changed" :disabled="!validList(project.criteria)" @click="request({ action: 'criteria', criteria: definitions(project) })">
+      <button
+        v-if="changed"
+        :disabled="!validList(project.criteria)"
+        @click="request({ action: 'criteria', criteria: definitions(project) })"
+      >
         Сохранить новую версию и сбросить согласования
       </button>
-      <button v-else :disabled="project.agreed.includes(project.side)" @click="request({ action: 'agree' })">Согласовать список</button>
-      <p>Веса оценки · <span v-for="k in keys" :key="k">{{ labels[k] }} {{ weights[k] }} · </span></p>
+      <button
+        v-else
+        :disabled="project.agreed.includes(project.side)"
+        @click="request({ action: 'agree' })"
+      >
+        Согласовать список
+      </button>
+      <p>
+        Веса оценки · <span v-for="k in keys" :key="k">{{ labels[k] }} {{ weights[k] }} · </span>
+      </p>
     </template>
     <template v-else>
-      <CheckItem v-for="item in project.criteria" :key="item.id" :item="item" :side="project.side" :closed="!!project.closed" />
+      <CheckItem
+        v-for="item in project.criteria"
+        :key="item.id"
+        :item="item"
+        :side="project.side"
+        :closed="!!project.closed"
+      />
       <Changes v-if="project.hasChanges" :project="project" :side="project.side" />
-      <section class="panel stage" v-if="project.hasQuality && (project.closed || (project.side === 'business' && closable(project)))">
+      <section
+        class="panel stage"
+        v-if="
+          project.hasQuality &&
+          (project.closed || (project.side === 'business' && closable(project)))
+        "
+      >
         <h3>Оценка результата</h3>
         <div v-for="k in keys" :key="k">
-          <label>{{ labels[k] }} · {{ weights[k] }}
+          <label
+            >{{ labels[k] }} · {{ weights[k] }}
             <select v-model="project.marks[k]" :disabled="!!project.closed">
               <option v-for="n in [0, 0.5, 1]" :key="n" :value="n">{{ n * 100 }}%</option>
             </select>
           </label>
-          <label>Обоснование<input v-model.trim="project.notes[k]" :disabled="!!project.closed" /></label>
+          <label
+            >Обоснование<input v-model.trim="project.notes[k]" :disabled="!!project.closed"
+          /></label>
         </div>
-        <button v-if="!project.closed" :disabled="Object.values(project.notes).some(v => !v.trim())"
-          @click="request({ action: 'close', marks: project.marks, notes: project.notes })">
+        <button
+          v-if="!project.closed"
+          :disabled="Object.values(project.notes).some((v) => !v.trim())"
+          @click="request({ action: 'close', marks: project.marks, notes: project.notes })"
+        >
           Закрыть проект · прогноз {{ score(project) }}/100
         </button>
       </section>
