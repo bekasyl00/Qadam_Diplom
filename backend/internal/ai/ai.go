@@ -302,5 +302,6 @@ func (s *Service) Register(logger *slog.Logger) func(*http.ServeMux) {
 			}
 			httpapi.Data(w, 200, out)
 		})
+		mux.HandleFunc("POST /api/ai/interview", interviewGuide(logger))
 	}
 }

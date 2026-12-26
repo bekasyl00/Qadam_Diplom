@@ -77,7 +77,65 @@ const help = ref(false)
 const facts = computed(() =>
   questions.value.map((q) => ({ ...q, value: answerText(d.value.answers[q.id]) })).filter((q) => q.value),
 )
-const hypotheses = computed(() =>
+import { actorHeaders as guideHeaders } from '../services/api-contract'
+import { useWorkspace } from '../stores/workspace'
+import { questions as guideQuestions } from './brief'
+const workspace = useWorkspace()
+const trail = ref<number[]>([])
+const loadingGuide = ref(false)
+const guideError = ref(false)
+const suggestions = ref<{ id: string; value: string; version: number }[]>([])
+let lastIndex = 0
+let redirecting = false
+function jump(index: number) {
+  redirecting = true
+  d.value.index = index
+  redirecting = false
+}
+watch(() => d.value.index, (index, previous) => {
+  if (redirecting || workspace.mode !== 'api') return
+  if (index < previous) {
+    if (index === 0 && !Object.values(d.value.answers).some(a => a.unknown || answerText(a))) {
+      trail.value = []
+      return
+    }
+    jump(trail.value.pop() ?? index)
+    return
+  }
+  void advance(index >= guideQuestions.length, previous)
+}, { flush: 'sync' })
+let lastFinish = false
+async function advance(finish: boolean, current: number) {
+  lastFinish = finish
+  lastIndex = current
+  loadingGuide.value = true
+  guideError.value = false
+  try {
+    const facts = Object.fromEntries(guideQuestions.map(({ id }) => {
+      const a = d.value.answers[id]
+      return [id, { id, value: answerText(a), version: a.version, unknown: a.unknown }]
+    }))
+    const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+    const response = await fetch(base + '/ai/interview', {
+      method: 'POST',
+      headers: { ...guideHeaders(workspace.actorId), 'Content-Type': 'application/json' },
+      body: JSON.stringify(facts),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!response.ok) throw Error()
+    const { data } = await response.json()
+    suggestions.value = data.hypotheses.filter((h: { id: string; value: string; version: number }) =>
+      facts[h.id]?.value === h.value && facts[h.id].version === h.version)
+    trail.value.push(current)
+    const next = guideQuestions.findIndex(q => q.id === data.next)
+    jump(finish || next < 0 ? guideQuestions.length : next)
+  } catch {
+    guideError.value = true
+  } finally {
+    loadingGuide.value = false
+  }
+}
+const hypotheses = computed(() => workspace.mode === 'api' ? suggestions.value :
   ['problem', 'impact', 'process']
     .map((id) => facts.value.find((q) => q.id === id))
     .filter((q) => !!q),
@@ -109,7 +167,11 @@ function choose(value: string) {
 }
 </script>
 <template>
-  <section class="panel stage">
+  <p v-if="loadingGuide">Выбираем следующий вопрос…</p>
+  <p v-else-if="guideError" role="alert">Проверьте вход и соединение.
+    <button @click="advance(lastFinish, lastIndex)">Повторить</button>
+  </p>
+  <section v-show="!loadingGuide && !guideError" class="panel stage">
     <div class="row">
       <button class="text-link" @click="open = !open">
         {{ open ? 'Пауза' : d.index ? 'Продолжить интервью' : 'Помоги найти задачу' }}</button
@@ -122,7 +184,7 @@ function choose(value: string) {
     <template v-if="open && !message && !saving">
       <template v-if="question">
         <small>Вопрос {{ d.index + 1 }} из {{ questions.length }}</small>
-        <h2>{{ question.title }}</h2>
+        <h2>{{ question.id === 'problem' && /вручную/i.test(d.answers.process.text) ? 'На что уходит больше всего времени и когда произошла последняя ошибка?' : question.title }}</h2>
         <p>
           {{ question.multi ? 'Можно выбрать несколько' : 'Выберите один ответ или напишите свой' }}
         </p>
@@ -199,7 +261,7 @@ function choose(value: string) {
               ? 'Упорядочить процесс'
               : q.id === 'impact'
                 ? 'Снизить последствия'
-                : 'Решить проблему'
+                : q.id === 'people' ? 'Упростить работу участников' : q.id === 'frequency' ? 'Сократить частоту ошибок' : 'Решить проблему'
           }}
           · «{{ q.value }}»
         </button>
