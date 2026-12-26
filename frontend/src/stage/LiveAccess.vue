@@ -10,13 +10,23 @@ async function invite(action: string) {
   const response = await sessionFetch('/api/auth/invitations', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, offerId: offerId.value, target: target.value, role: role.value }),
+    body: JSON.stringify({
+      action,
+      offerId: offerId.value,
+      target: target.value,
+      role: role.value,
+    }),
   })
   if (!response.ok) {
     result.value = 'Проверьте права, идентификаторы и срок приглашения.'
     return
   }
-  result.value = action === 'accept' ? 'Приглашение принято' : action === 'invite' ? 'Приглашение создано' : 'Доступ отозван'
+  result.value =
+    action === 'accept'
+      ? 'Приглашение принято'
+      : action === 'invite'
+        ? 'Приглашение создано'
+        : 'Доступ отозван'
 }
 const pending = ref(false)
 const error = ref('')
@@ -47,21 +57,33 @@ onMounted(() => run(loadSession))
         <summary>Доступ к одному проекту</summary>
         <p>Мой ID · {{ session.accountId }}</p>
         <label>ID принятой заявки<input v-model.trim="offerId" /></label>
-        <button :disabled="!offerId" @click="run(() => invite('accept'))">Принять приглашение</button>
-        <RouterLink v-if="offerId" :to="'/delivery/' + encodeURIComponent(offerId)">Открыть проект</RouterLink>
+        <button :disabled="!offerId" @click="run(() => invite('accept'))">
+          Принять приглашение
+        </button>
+        <RouterLink v-if="offerId" :to="'/delivery/' + encodeURIComponent(offerId)"
+          >Открыть проект</RouterLink
+        >
         <template v-if="session.role === 'business'">
           <label>ID участника<input v-model.trim="target" /></label>
-          <label>Роль<select v-model="role">
-            <option value="manager">Менеджер</option>
-            <option value="teacher">Преподаватель · только чтение</option>
-          </select></label>
-          <button :disabled="!offerId || !target" @click="run(() => invite('invite'))">Пригласить</button>
-          <button :disabled="!offerId || !target" @click="run(() => invite('revoke'))">Отозвать доступ</button>
+          <label
+            >Роль<select v-model="role">
+              <option value="manager">Менеджер</option>
+              <option value="teacher">Преподаватель · только чтение</option>
+            </select></label
+          >
+          <button :disabled="!offerId || !target" @click="run(() => invite('invite'))">
+            Пригласить
+          </button>
+          <button :disabled="!offerId || !target" @click="run(() => invite('revoke'))">
+            Отозвать доступ
+          </button>
         </template>
       </details>
       <p role="status">{{ result }}</p>
       <h3>Активные устройства</h3>
-      <ul><li v-for="(device, i) in session.devices" :key="i">{{ device }}</li></ul>
+      <ul>
+        <li v-for="(device, i) in session.devices" :key="i">{{ device }}</li>
+      </ul>
       <RouterLink v-if="session.role" to="/profile">В кабинет</RouterLink>
       <button class="button secondary" @click="run(logout)">Выйти на всех устройствах</button>
     </template>

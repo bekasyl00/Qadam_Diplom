@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 
-export const secure = import.meta.env.VITE_DATA_MODE !== 'demo' && import.meta.env.VITE_AUTH_MODE === 'keycloak'
+export const secure =
+  import.meta.env.VITE_DATA_MODE !== 'demo' && import.meta.env.VITE_AUTH_MODE === 'keycloak'
 export interface Session {
   accountId: string
   actorId: string
@@ -11,7 +12,10 @@ export interface Session {
 }
 export const session = shallowRef<Session>()
 export async function loadSession() {
-  const res = await fetch('/api/auth/session', { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+  const res = await fetch('/api/auth/session', {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  })
   if (res.status === 401) {
     session.value = undefined
     return
