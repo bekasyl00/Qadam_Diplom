@@ -1,3 +1,4 @@
+import { sessionFetch } from './session'
 import type {
   AnalyzeInput,
   AnalyzeResult,
@@ -32,7 +33,7 @@ export class HttpApi implements Gateway {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 20_000)
     try {
-      const response = await fetch(`${this.base.replace(/\/$/, '')}${path}`, {
+      const response = await sessionFetch(`${this.base.replace(/\/$/, '')}${path}`, {
         method,
         signal: controller.signal,
         headers: {

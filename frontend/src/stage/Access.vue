@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { secure } from '../services/session'
+import LiveAccess from './LiveAccess.vue'
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { localDraft } from './local'
@@ -54,7 +56,8 @@ function submit(e: Event) {
 }
 </script>
 <template>
-  <section class="stage panel" style="max-width: 620px; margin: auto">
+  <LiveAccess v-if="secure" />
+  <section v-else class="stage panel" style="max-width: 620px; margin: auto">
     <p class="note">
       Демонстрация входа. Используйте вымышленные данные. Почта не отправляется, права в Qadam не
       меняются.
