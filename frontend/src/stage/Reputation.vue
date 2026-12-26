@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, inject } from 'vue'
 import { type Side, type Project, sides, visible, reviewEnd } from './project'
 const props = defineProps<{ project: Project; side: Side }>()
+const command = inject<(body: object) => void>('deliveryCommand')
+function respond(r: { reply?: string; reported?: boolean }, report: boolean) {
+  if (command) return command(report ? { action: 'report' } : { action: 'reply', reply: reply.value })
+  if (report) r.reported = true
+  else r.reply = reply.value
+}
 const now = ref(Date.now())
 const timer = setInterval(() => (now.value = Date.now()), 1000)
 onUnmounted(() => clearInterval(timer))
@@ -12,6 +18,7 @@ const shown = computed(() => visible(props.project, now.value))
 function submit() {
   const p = props.project
   if (!p.closed || p.reviews[props.side] || Date.now() >= reviewEnd(p) || !text.value) return
+  if (command) return command({ action: 'review', rating: rating.value, comment: text.value })
   p.reviews[props.side] = { rating: rating.value, text: text.value }
 }
 </script>
@@ -42,17 +49,17 @@ function submit() {
       <template v-for="(r, author) in project.reviews" :key="author"
         ><article v-if="r" class="panel stage">
           <h3>{{ author === 'team' ? 'Заказчик' : 'Команда' }} · {{ r.rating }} / 5</h3>
-          <small>Среднее по этому проекту · 1 проект · оценил {{ sides[author] }}</small>
+          <small v-if="!command">Среднее по этому проекту · 1 проект · оценил {{ sides[author] }}</small>
           <p>{{ r.text }}</p>
           <p v-if="r.reply">Ответ · {{ r.reply }}</p>
           <div v-if="side !== author" class="row">
             <template v-if="!r.reply"
               ><label>Ответ<input v-model.trim="reply" /></label
-              ><button class="text-link" :disabled="!reply" @click="r.reply = reply">
+              ><button class="text-link" :disabled="!reply" @click="respond(r, false)">
                 Ответить
               </button></template
             >
-            <button class="text-link" :disabled="r.reported" @click="r.reported = true">
+            <button class="text-link" :disabled="r.reported" @click="respond(r, true)">
               {{ r.reported ? 'Жалоба отмечена локально' : 'Пожаловаться' }}
             </button>
           </div>

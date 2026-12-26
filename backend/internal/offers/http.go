@@ -31,6 +31,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/tasks/{task_id}/proposals", h.listProposals)
 	mux.HandleFunc("POST /api/proposals/{offer_id}/decision", h.decision)
 	mux.HandleFunc("POST /api/proposals/{offer_id}/accept", h.decide("accepted", true))
+	mux.HandleFunc("GET /api/reputation/me", h.reputation)
 	mux.HandleFunc("POST /api/proposals/{offer_id}/reject", h.decide("rejected", true))
 }
 
