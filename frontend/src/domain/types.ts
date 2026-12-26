@@ -24,7 +24,7 @@ export interface Source {
 export interface FieldValue {
   value: string | null
   confirmed: boolean
-  source: { id: string; quote: string } | null
+  source: { id: string; quote: string; version?: number } | null
 }
 export type Fields = Record<FieldKey, FieldValue>
 export interface ScoreGroup {
@@ -46,6 +46,7 @@ export interface Snapshot extends Score {
   confirmedAt: string
 }
 export interface Task {
+  conflicts?: { keys: FieldKey[]; fragments: string[]; question: string }[]
   id: string
   ownerId: string
   ownerName?: string

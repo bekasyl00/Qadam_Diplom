@@ -10,6 +10,7 @@ import (
 )
 
 type Source struct {
+	Version int `json:"version,omitempty"`
 	ID    string `json:"id"`
 	Quote string `json:"quote"`
 }

@@ -58,7 +58,14 @@ watch(
   },
   { deep: true, flush: 'sync' },
 )
-const warnings = computed(() => conflicts(fields.value))
+const warnings = computed(() => {
+  const current = conflicts(fields.value)
+  for (const issue of task.value?.conflicts || []) {
+    if (issue.keys.every((k, i) => (fields.value[k].value || '') === issue.fragments[i]) &&
+        !current.some(w => w.question === issue.question)) current.push(issue)
+  }
+  return current
+})
 function applyInterview(data: Record<string, Answer>, focus: string) {
   const lines: string[] = []
   for (const q of questions) {
@@ -213,7 +220,13 @@ async function save() {
   await ensureTask()
   const workingFields = clone(fields.value)
   for (const field of Object.values(workingFields)) {
-    if (field.source && field.value !== field.source.quote) field.source = null
+    if (!field.source) continue
+    const { id, quote } = field.source
+    const text = id === 'draft' ? form.draft : answers.value[id]
+    if (field.value !== quote || !text?.includes(quote)) {
+      field.source = null
+      field.confirmed = false
+    }
   }
   const updated = await store.api.saveCard(task.value!.id, {
     revision: task.value!.revision,

@@ -47,6 +47,7 @@ func scan(row scanner) (Task, error) {
 		v := t.PublishedAt.UTC()
 		t.PublishedAt = &v
 	}
+	t.Conflicts = conflicts(t.WorkingFields)
 	t.Preview = rating.Calculate(t.WorkingFields, true)
 	return t, nil
 }
@@ -112,6 +113,7 @@ func (s *Store) mutate(ctx context.Context, id, owner string, revision int, chan
 	if err = persist(ctx, tx, t); err != nil {
 		return Task{}, err
 	}
+	t.Conflicts = conflicts(t.WorkingFields)
 	t.Preview = rating.Calculate(t.WorkingFields, true)
 	return t, tx.Commit()
 }

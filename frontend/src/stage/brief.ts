@@ -89,6 +89,16 @@ export function conflicts(f: Fields) {
       keys: ['successMetric', 'successTarget'],
       question: 'Время или процент? Согласуйте единицы измерения.',
     })
+  const limits = f.constraints.value || ''
+  const need = f.need.value || ''
+  if (/автономн|без интернета/i.test(limits) &&
+      !/не (?:нужна |требуется )?автономн/i.test(limits) &&
+      /мгновенн\S* синхронизац/i.test(need) &&
+      !/не (?:нужна |требуется )?мгновенн|синхронизация не нужна/i.test(need))
+    result.push({
+      keys: ['constraints', 'need'],
+      question: 'Без связи нельзя синхронизировать города сразу. Подойдёт обновление при восстановлении связи?',
+    })
   return result
 }
 export function invalidate(fields: Fields, id: string) {
