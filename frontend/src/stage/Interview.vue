@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionFetch } from '../services/session'
 import { computed, ref, watch } from 'vue'
 import { actorHeaders } from '../services/api-contract'
 import { questions as defaults, type Question, answerText, type Answer } from './brief'
@@ -39,7 +40,7 @@ async function sync(write: boolean, index = 0) {
       return [q.id, { ...a, choices: a.choices.map(v => q.ids[q.options.indexOf(v)]) }]
     }))
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/interviews/' + draft, {
+    const response = await sessionFetch(base + '/interviews/' + draft, {
       method: write ? 'PUT' : 'GET',
       headers: { ...actorHeaders(props.actor), 'Content-Type': 'application/json' },
       body: write ? JSON.stringify({ revision, answers }) : undefined,
@@ -116,7 +117,7 @@ async function advance(finish: boolean, current: number) {
       return [id, { id, value: answerText(a), version: a.version, unknown: a.unknown }]
     }))
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/ai/interview', {
+    const response = await sessionFetch(base + '/ai/interview', {
       method: 'POST',
       headers: { ...guideHeaders(workspace.actorId), 'Content-Type': 'application/json' },
       body: JSON.stringify(facts),

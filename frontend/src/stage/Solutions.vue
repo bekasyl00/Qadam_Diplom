@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionFetch } from '../services/session'
 import { computed, ref, watch } from 'vue'
 import { actorHeaders } from '../services/api-contract'
 import { useWorkspace } from '../stores/workspace'
@@ -49,7 +50,7 @@ async function compare() {
   options.value = []
   try {
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/ai/solutions', {
+    const response = await sessionFetch(base + '/ai/solutions', {
       method: 'POST',
       headers: { ...actorHeaders(store.actorId), 'Content-Type': 'application/json' },
       body: JSON.stringify(facts.value),

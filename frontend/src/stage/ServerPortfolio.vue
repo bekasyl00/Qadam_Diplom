@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionFetch } from '../services/session'
 import { ref, onMounted } from 'vue'
 import { useWorkspace } from '../stores/workspace'
 import { actorHeaders } from '../services/api-contract'
@@ -23,7 +24,7 @@ async function request(row?: Row, action?: string) {
   error.value = ''
   try {
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/portfolio/' + encodeURIComponent(props.id), {
+    const response = await sessionFetch(base + '/portfolio/' + encodeURIComponent(props.id), {
       method: row ? 'POST' : 'GET',
       headers: { ...actorHeaders(store.actorId), 'Content-Type': 'application/json' },
       body: row ? JSON.stringify({
