@@ -14,6 +14,7 @@ import (
 
 func New(db *sql.DB, cfg config.Config, logger *slog.Logger) http.Handler {
 	return server.NewConfigured(db, logger, cfg.AIMode, cfg.DemoMode,
+		ai.RegisterCards(db, logger),
 		teams.NewHandler(db, logger).Register,
 		tasks.NewHandler(tasks.NewStore(db), logger).Register,
 		offers.NewHandler(offers.NewStore(db, tasks.SQLAccess{}), logger).Register,
