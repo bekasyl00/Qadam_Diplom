@@ -164,7 +164,15 @@ function sources(): Source[] {
 async function ensureTask() {
   if (!form.title.trim() || form.draft.trim().length < 10)
     throw new Error('Добавьте название и описание хотя бы из 10 символов.')
-  if (!task.value) task.value = await store.api.createTask({ ...form })
+  if (!task.value) {
+    task.value = await store.api.createTask({ ...form })
+    const key = 'qadam.interview.' + store.actorId + '.'
+    const draft = sessionStorage.getItem(key + 'new')
+    if (draft) {
+      sessionStorage.setItem(key + task.value.id, draft)
+      sessionStorage.removeItem(key + 'new')
+    }
+  }
 }
 function clarify(event?: Event) {
   if (event) {
@@ -346,6 +354,8 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
         </button>
       </div>
       <Interview
+        :key="store.actorId + String(route.params.id)"
+        :actor="store.actorId"
         v-if="step === 1 && !busy"
         :scope="store.actorId + '.' + (route.params.id || 'new')"
         :start="route.query.interview === '1'"
