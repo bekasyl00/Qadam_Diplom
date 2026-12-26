@@ -20,7 +20,7 @@ func (h *Handler) reputation(w http.ResponseWriter, r *http.Request) {
 	var average *float64
 	err=h.store.db.QueryRowContext(r.Context(),`SELECT count(p.offer_id),count(v.rating),avg(v.rating)
 		FROM qadam_sessions s JOIN qadam_accounts a ON a.id=s.account_id
-		LEFT JOIN delivery_members m ON m.account_id=a.id AND m.revoked_at IS NULL
+		LEFT JOIN delivery_members m ON m.account_id=a.id AND m.revoked_at IS NULL AND m.project_role='participant'
 		LEFT JOIN delivery_projects p ON m.offer_id=p.offer_id AND p.closed_at IS NOT NULL
 		LEFT JOIN released_delivery_reviews v ON v.offer_id=p.offer_id AND v.side<>m.side
 		WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND NOT a.disabled
