@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import ServerPortfolio from './ServerPortfolio.vue'
+import { useWorkspace } from '../stores/workspace'
 import { computed } from 'vue'
 import { type Side, type Project, accepted, newEntry, last, publicEntry } from './project'
 import { safeUrl } from '../domain/scoring'
 import { localDraft } from './local'
 const props = defineProps<{ project: Project; side: Side; id: string }>()
+const store = useWorkspace()
+const server = computed(() => store.mode === 'api' && props.id !== 'example')
 const stages = computed(() => props.project.criteria.filter(accepted))
 const { state: published, error } = localDraft<Record<number, ReturnType<typeof publicEntry>>>(
   'public.' + props.id,
@@ -16,7 +20,8 @@ function publish(i: number, allowed: boolean) {
 }
 </script>
 <template>
-  <p v-if="!stages.length">Запись можно создать после приёмки этапа. Откройте раздел «Приёмка».</p>
+  <ServerPortfolio v-if="server" :id="id" :key="id + store.actorId" />
+  <p v-else-if="!stages.length">Запись можно создать после приёмки этапа. Откройте раздел «Приёмка».</p>
   <template v-else>
     <p>
       Публичный пример доступен в этом браузере. Укажите только открытые материалы. Заказчик
