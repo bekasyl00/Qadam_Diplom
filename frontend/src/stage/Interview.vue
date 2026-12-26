@@ -88,13 +88,13 @@ watch(
 )
 function restart() {
   if (!window.confirm('Удалить ответы интервью?')) return
-  d.value.index = 0
   for (const a of Object.values(d.value.answers)) {
     a.text = ''
     a.choices = []
     a.unknown = false
     a.version++
   }
+  d.value.index = 0
   void sync(true)
 }
 function choose(value: string) {
