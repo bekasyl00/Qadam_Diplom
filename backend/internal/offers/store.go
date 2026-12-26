@@ -197,9 +197,12 @@ func (s *Store) Decide(ctx context.Context, id, ownerID, status string) (Offer, 
 			return Offer{}, err
 		}
 		if status == "accepted" {
+			// Legacy published tasks may lack a confirmed brief. Preserve their
+			// offer workflow without inventing a delivery baseline.
 			_, err = tx.ExecContext(ctx, `INSERT INTO delivery_projects(offer_id,snapshot,state)
 				SELECT $1,confirmed_snapshot,jsonb_build_object('Scope',confirmed_snapshot#>>'{fields,deliverable,value}',
-					'Deadline',confirmed_snapshot#>>'{fields,deadline,value}') FROM tasks WHERE id=$2`, id, taskID)
+					'Deadline',confirmed_snapshot#>>'{fields,deadline,value}') FROM tasks
+				WHERE id=$2 AND confirmed_snapshot IS NOT NULL`, id, taskID)
 			if err != nil {
 				return Offer{}, err
 			}
