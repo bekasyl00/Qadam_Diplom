@@ -1,7 +1,11 @@
 name: Qadam stage integration
 on:
-  push:
-    branches: ['fix/QADAM-23-stage-one-integration']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/qadam-stage-integration.yml'
 permissions:
   contents: read
 jobs:
