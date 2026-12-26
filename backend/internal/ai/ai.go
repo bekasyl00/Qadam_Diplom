@@ -171,56 +171,9 @@ func schema() map[string]any {
 	return object(map[string]any{"questions": map[string]any{"type": "array", "items": q}, "fieldSuggestions": map[string]any{"type": "array", "items": suggestion}, "warnings": map[string]any{"type": "array", "items": str}}, "questions", "fieldSuggestions", "warnings")
 }
 func (s *Service) request(ctx context.Context, in Input) (Result, bool, error) {
-	input, _ := json.Marshal(in)
-	payload := map[string]any{"model": s.model, "store": false, "instructions": prompt, "input": string(input), "max_output_tokens": 2500, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": "task_analysis", "strict": true, "schema": schema()}}}
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return Result{}, false, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.endpoint, bytes.NewReader(body))
-	if err != nil {
-		return Result{}, false, err
-	}
-	req.Header.Set("Authorization", "Bearer "+s.key)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return Result{}, true, errors.New("AI request failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return Result{}, resp.StatusCode == 429 || resp.StatusCode >= 500, fmt.Errorf("AI HTTP %d", resp.StatusCode)
-	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
-	if err != nil || len(raw) > 1<<20 {
-		return Result{}, false, errors.New("invalid AI response size")
-	}
-	var envelope struct {
-		Status string `json:"status"`
-		Output []struct {
-			Type    string `json:"type"`
-			Content []struct {
-				Type string `json:"type"`
-				Text string `json:"text"`
-			} `json:"content"`
-		} `json:"output"`
-	}
-	if err = json.Unmarshal(raw, &envelope); err != nil || envelope.Status != "completed" {
-		return Result{}, false, errors.New("incomplete AI response")
-	}
-	text := ""
-	for _, o := range envelope.Output {
-		if o.Type != "message" {
-			continue
-		}
-		for _, c := range o.Content {
-			if c.Type == "refusal" {
-				return Result{}, false, errors.New("AI refusal")
-			}
-			if c.Type == "output_text" {
-				text += c.Text
-			}
-		}
+	text, retry, requestErr := s.structured(ctx, in, prompt, "task_analysis", schema())
+	if requestErr != nil {
+		return Result{}, retry, requestErr
 	}
 	r, err := parse(text, in)
 	return r, false, err
@@ -281,6 +234,7 @@ func parse(text string, in Input) (Result, error) {
 }
 func (s *Service) Register(logger *slog.Logger) func(*http.ServeMux) {
 	return func(mux *http.ServeMux) {
+		mux.HandleFunc("POST /api/ai/solutions", s.solutions(logger))
 		mux.HandleFunc("POST /api/ai/analyze", func(w http.ResponseWriter, r *http.Request) {
 			if _, err := httpapi.Actor(r, "business"); err != nil {
 				httpapi.Fail(w, logger, err)
@@ -303,4 +257,59 @@ func (s *Service) Register(logger *slog.Logger) func(*http.ServeMux) {
 			httpapi.Data(w, 200, out)
 		})
 	}
+}
+
+func (s *Service) structured(ctx context.Context, facts any, instructions, name string, shape map[string]any) (string, bool, error) {
+	input, _ := json.Marshal(facts)
+	payload := map[string]any{"model": s.model, "store": false, "instructions": instructions, "input": string(input), "max_output_tokens": 2500, "text": map[string]any{"format": map[string]any{"type": "json_schema", "name": name, "strict": true, "schema": shape}}}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", false, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.endpoint, bytes.NewReader(body))
+	if err != nil {
+		return "", false, err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.key)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return "", true, errors.New("AI request failed")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return "", resp.StatusCode == 429 || resp.StatusCode >= 500, fmt.Errorf("AI HTTP %d", resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
+	if err != nil || len(raw) > 1<<20 {
+		return "", false, errors.New("invalid AI response size")
+	}
+	var envelope struct {
+		Status string `json:"status"`
+		Output []struct {
+			Type    string `json:"type"`
+			Content []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		} `json:"output"`
+	}
+	if err = json.Unmarshal(raw, &envelope); err != nil || envelope.Status != "completed" {
+		return "", false, errors.New("incomplete AI response")
+	}
+	text := ""
+	for _, o := range envelope.Output {
+		if o.Type != "message" {
+			continue
+		}
+		for _, c := range o.Content {
+			if c.Type == "refusal" {
+				return "", false, errors.New("AI refusal")
+			}
+			if c.Type == "output_text" {
+				text += c.Text
+			}
+		}
+	}
+	return text, false, nil
 }
