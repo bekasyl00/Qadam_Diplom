@@ -41,7 +41,7 @@ func (h *Handler) delivery(w http.ResponseWriter,r *http.Request) {
 	}
 	var data []byte
 	err=tx.QueryRowContext(ctx,`SELECT jsonb_build_object(
-		'proposalId',p.offer_id,'taskId',o.task_id,'side',m.side,'revision',p.revision,
+		'proposalId',p.offer_id,'taskId',o.task_id,'side',m.side,'readOnly',m.project_role='teacher','revision',p.revision,
 		'version',p.scope_version,'title',p.snapshot->>'title','readiness',p.snapshot->'total',
 		'fields',p.snapshot->'fields','scope',p.state->>'Scope','deadline',p.state->>'Deadline',
 		'criteriaVersion',coalesce((p.state->>'Version')::int,0),
@@ -61,7 +61,7 @@ func (h *Handler) delivery(w http.ResponseWriter,r *http.Request) {
 		'hasChanges',to_regclass('change_requests') IS NOT NULL,
 		'hasReviews',to_regclass('delivery_reviews') IS NOT NULL,
 		'hasQuality',to_regclass('delivery_rewards') IS NOT NULL,
-		'changes',delivery_changes(p.offer_id),'reviews',delivery_feedback(p.offer_id,m.side))
+		'changes',delivery_changes(p.offer_id),'reviews',delivery_feedback(p.offer_id,CASE WHEN m.project_role='teacher' THEN 'observer' ELSE m.side END))
 		FROM delivery_projects p JOIN delivery_members m USING(offer_id)
 		JOIN offers o ON o.id=p.offer_id WHERE p.offer_id=$1 AND o.status='accepted'
 		AND m.account_id=$2 AND m.revoked_at IS NULL`,id,user).Scan(&data)

@@ -6,6 +6,7 @@ import Changes from './Changes.vue'
 import Reputation from './Reputation.vue'
 
 type Remote = Project & {
+  readOnly: boolean
   hasChanges: boolean
   hasReviews: boolean
   hasQuality: boolean
@@ -72,7 +73,7 @@ onMounted(() => request())
   <button class="text-link" :disabled="pending" @click="request()">
     {{ pending ? 'Загрузка…' : 'Обновить проект' }}
   </button>
-  <fieldset class="stage" v-if="project" :key="project.revision" :disabled="pending">
+  <fieldset class="stage" v-if="project" :key="project.revision" :disabled="pending || project.readOnly">
     <h2>{{ project.title }} · {{ sides[project.side] }}</h2>
     <p>Полнота {{ project.readiness }}/100 · Прогресс {{ project.progress }}% · Результат {{ project.result ?? 'После приёмки' }}</p>
     <template v-if="project.agreed.length < 2">

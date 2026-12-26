@@ -61,7 +61,7 @@ func (s *Store) ApplyDelivery(r *http.Request, id string, c DeliveryCommand) err
 	err = tx.QueryRowContext(ctx, `SELECT m.side,p.revision,p.scope_version,p.closed_at IS NOT NULL,p.state
 		FROM delivery_projects p JOIN delivery_members m USING(offer_id)
 		JOIN offers o ON o.id=p.offer_id
-		WHERE p.offer_id=$1 AND m.account_id=$2 AND m.revoked_at IS NULL AND o.status='accepted'
+		WHERE p.offer_id=$1 AND m.account_id=$2 AND m.revoked_at IS NULL AND m.project_role<>'teacher' AND o.status='accepted'
 		FOR UPDATE OF p FOR SHARE OF m`, id, user).Scan(&side,&revision,&version,&closed,&raw)
 	if err == sql.ErrNoRows {
 		return denied
