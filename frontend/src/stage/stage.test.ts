@@ -115,8 +115,7 @@ describe('Stage 1', () => {
 describe('Delivery safeguards', () => {
   it('requires distinct approvals and criterion IDs', () => {
     const p = example()
-    for (const c of p.criteria)
-      c.history.push({ sent: '1', evidence: 'CSV', verdict: 'Принято' })
+    for (const c of p.criteria) c.history.push({ sent: '1', evidence: 'CSV', verdict: 'Принято' })
     p.agreed = ['team', 'team']
     expect(closable(p)).toBe(false)
     p.agreed = ['team', 'business']

@@ -38,7 +38,8 @@ function approve() {
     p.value.agreed.push(side.value)
 }
 function finish() {
-  if (closable(p.value) && validMarks(p.value) && side.value === 'business') p.value.closed = Date.now()
+  if (closable(p.value) && validMarks(p.value) && side.value === 'business')
+    p.value.closed = Date.now()
 }
 </script>
 <template>
