@@ -53,6 +53,7 @@ export function taskFromApi(value: WireTask): Task {
     title: value.title || '',
     industry: value.industry || ('services' as Industry),
     draft: value.draft || '',
+    conflicts: value.conflicts,
     answers: value.answers || [],
     workingFields: { ...emptyFields(), ...(value.workingFields || confirmed?.fields) } as Fields,
     confirmedSnapshot: confirmed,

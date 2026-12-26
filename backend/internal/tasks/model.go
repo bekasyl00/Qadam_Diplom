@@ -11,6 +11,7 @@ import (
 )
 
 type Answer struct {
+	Version int `json:"version,omitempty"`
 	ID         string `json:"id"`
 	QuestionID string `json:"questionId"`
 	Text       string `json:"text"`
@@ -23,6 +24,7 @@ type Snapshot struct {
 	Timestamp time.Time `json:"timestamp"`
 }
 type Task struct {
+	Conflicts []Conflict `json:"conflicts,omitempty"`
 	ID                string                  `json:"id"`
 	OwnerID           string                  `json:"ownerId"`
 	Title             string                  `json:"title"`
@@ -91,12 +93,14 @@ func validateCreate(in *CreateInput) error {
 	}
 	return nil
 }
-func validSource(f rating.Field, sources map[string]string) bool {
+func validSource(f rating.Field, sources map[string]Answer) bool {
 	if f.Source == nil {
 		return true
 	}
 	source, ok := sources[f.Source.ID]
-	return ok && f.Value != nil && rating.Normalize(f.Source.Quote) != "" && rating.Normalize(*f.Value) == rating.Normalize(f.Source.Quote) && strings.Contains(rating.Normalize(source), rating.Normalize(f.Source.Quote))
+	return ok && f.Value != nil && f.Source.Version == source.Version &&
+		strings.TrimSpace(f.Source.Quote) != "" && *f.Value == f.Source.Quote &&
+		strings.Contains(source.Text, f.Source.Quote)
 }
 func (t *Task) edit(in EditInput) error {
 	errs := map[string]string{}
@@ -112,13 +116,17 @@ func (t *Task) edit(in EditInput) error {
 			errs["industry"] = "Maximum 100 characters."
 		}
 	}
+	previous := map[string]Answer{}
+	for _, a := range t.Answers {
+		previous[a.ID] = a
+	}
 	if in.Answers != nil {
 		t.Answers = *in.Answers
 	}
 	if t.Answers == nil {
 		t.Answers = []Answer{}
 	}
-	sources := map[string]string{"draft": t.Draft}
+	sources := map[string]Answer{"draft": {Text: t.Draft}}
 	seen := map[string]bool{"draft": true}
 	if len(t.Answers) > 50 {
 		errs["answers"] = "Maximum 50 answers."
@@ -126,12 +134,17 @@ func (t *Task) edit(in EditInput) error {
 	for i, a := range t.Answers {
 		a.ID = strings.TrimSpace(a.ID)
 		a.Text = strings.TrimSpace(a.Text)
+		old, exists := previous[a.ID]
+		a.Version = old.Version
+		if !exists || old.Text != a.Text {
+			a.Version = t.Revision + 1
+		}
 		t.Answers[i] = a
 		if !textOK(a.ID, 100, true) || !textOK(a.QuestionID, 100, false) || !textOK(a.Text, 10000, false) || seen[a.ID] {
 			errs["answers"] = "Use unique nonempty IDs, valid text and at most 10000 characters per answer."
 		}
 		seen[a.ID] = true
-		sources[a.ID] = a.Text
+		sources[a.ID] = a
 	}
 	metricChanged := false
 	for key, f := range in.Fields {
@@ -147,6 +160,11 @@ func (t *Task) edit(in EditInput) error {
 			} else if !textOK(s, 10000, false) {
 				errs["fields."+key] = "Maximum 10000 characters; NUL is not allowed."
 			}
+		}
+		if f.Source != nil && f.Source.Version == 0 {
+			copy := *f.Source
+			copy.Version = sources[copy.ID].Version
+			f.Source = &copy
 		}
 		if !validSource(f, sources) {
 			errs["fields."+key+".source"] = "Source must contain the exact field value."
