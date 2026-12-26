@@ -20,6 +20,8 @@ func NewHandler(store *Store, logger *slog.Logger) *Handler {
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/delivery/{offer_id}", h.delivery)
+	mux.HandleFunc("POST /api/delivery/{offer_id}", h.delivery)
 	mux.HandleFunc("POST /api/proposals/{offer_id}/milestone", h.submitMilestone)
 	mux.HandleFunc("POST /api/milestones/{milestone_id}/confirm", h.confirmMilestone)
 	mux.HandleFunc("POST /api/tasks/{task_id}/offers", h.create(false))

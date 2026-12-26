@@ -205,6 +205,38 @@ func (f fixture) state(t *testing.T, taskID, want string) {
 
 func TestBlock2Postgres(t *testing.T) {
 	f := setup(t)
+	t.Run("legacy acceptance without a confirmed brief", func(t *testing.T) {
+		task := f.task(t, true)
+		if _, err := f.db.Exec(`UPDATE tasks SET confirmed_snapshot = NULL WHERE id = $1`, task); err != nil {
+			t.Fatal(err)
+		}
+		offer := f.offer(t, task, f.team(t), false)
+		f.decide(t, offer.ID, "accepted")
+		f.state(t, task, "in_progress")
+		var count int
+		if err := f.db.QueryRow(`SELECT count(*) FROM delivery_projects WHERE offer_id = $1`, offer.ID).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("unexpected delivery without a brief: count=%d, err=%v", count, err)
+		}
+	})
+	t.Run("delivery keeps the original confirmed brief across retries", func(t *testing.T) {
+		task := f.task(t, true)
+		const brief = `{"title":"Coffee","fields":{"deliverable":{"value":"CSV"},"deadline":{"value":"Friday"}}}`
+		if _, err := f.db.Exec(`UPDATE tasks SET confirmed_snapshot = $1 WHERE id = $2`, brief, task); err != nil {
+			t.Fatal(err)
+		}
+		offer := f.offer(t, task, f.team(t), false)
+		f.decide(t, offer.ID, "accepted")
+		if _, err := f.db.Exec(`UPDATE tasks SET confirmed_snapshot = '{"title":"Updated"}' WHERE id = $1`, task); err != nil {
+			t.Fatal(err)
+		}
+		f.decide(t, offer.ID, "accepted")
+		var title, scope, deadline string
+		err := f.db.QueryRow(`SELECT snapshot->>'title', state->>'Scope', state->>'Deadline'
+			FROM delivery_projects WHERE offer_id = $1`, offer.ID).Scan(&title, &scope, &deadline)
+		if err != nil || title != "Coffee" || scope != "CSV" || deadline != "Friday" {
+			t.Fatalf("delivery snapshot: title=%q scope=%q deadline=%q err=%v", title, scope, deadline, err)
+		}
+	})
 	t.Run("multiple teams, retries, aliases and persistence", func(t *testing.T) {
 		task := f.task(t, true)
 		a, b := f.team(t), f.team(t)
