@@ -3,14 +3,18 @@ import { computed, ref, onUnmounted } from 'vue'
 import { projectHistory } from './local'
 import { visible, type Side } from './project'
 const props = defineProps<{ actor: string; side: Side }>()
-const live = import.meta.env.VITE_DATA_MODE !== 'demo' && import.meta.env.VITE_AUTH_MODE === 'keycloak'
+const live =
+  import.meta.env.VITE_DATA_MODE !== 'demo' && import.meta.env.VITE_AUTH_MODE === 'keycloak'
 const projects = ref(live ? [] : projectHistory())
 const stats = ref<{ completed: number; count: number; average: number | null }>()
 const failed = ref(false)
 async function load() {
   failed.value = false
   try {
-    const r = await fetch('/api/reputation/me', { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+    const r = await fetch('/api/reputation/me', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    })
     if (r.status === 401) return location.replace('/login')
     if (!r.ok) throw Error()
     stats.value = (await r.json()).data
@@ -42,7 +46,11 @@ const ratings = computed(() =>
   <section v-if="live" class="stage panel">
     <h3>Репутация</h3>
     <p v-if="stats">
-      {{ stats.average === null ? 'Отзывов пока нет' : stats.average.toFixed(1) + ' / 5 · отзывов ' + stats.count }}
+      {{
+        stats.average === null
+          ? 'Отзывов пока нет'
+          : stats.average.toFixed(1) + ' / 5 · отзывов ' + stats.count
+      }}
       · завершено проектов {{ stats.completed }}
     </p>
     <button v-else-if="failed" @click="load">Повторить загрузку отзывов</button>

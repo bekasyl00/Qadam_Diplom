@@ -4,7 +4,8 @@ import { type Side, type Project, sides, visible, reviewEnd } from './project'
 const props = defineProps<{ project: Project; side: Side }>()
 const command = inject<(body: object) => void>('deliveryCommand')
 function respond(r: { reply?: string; reported?: boolean }, report: boolean) {
-  if (command) return command(report ? { action: 'report' } : { action: 'reply', reply: reply.value })
+  if (command)
+    return command(report ? { action: 'report' } : { action: 'reply', reply: reply.value })
   if (report) r.reported = true
   else r.reply = reply.value
 }
@@ -49,7 +50,9 @@ function submit() {
       <template v-for="(r, author) in project.reviews" :key="author"
         ><article v-if="r" class="panel stage">
           <h3>{{ author === 'team' ? 'Заказчик' : 'Команда' }} · {{ r.rating }} / 5</h3>
-          <small v-if="!command">Среднее по этому проекту · 1 проект · оценил {{ sides[author] }}</small>
+          <small v-if="!command"
+            >Среднее по этому проекту · 1 проект · оценил {{ sides[author] }}</small
+          >
           <p>{{ r.text }}</p>
           <p v-if="r.reply">Ответ · {{ r.reply }}</p>
           <div v-if="side !== author" class="row">
