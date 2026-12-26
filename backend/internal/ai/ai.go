@@ -234,6 +234,7 @@ func parse(text string, in Input) (Result, error) {
 }
 func (s *Service) Register(logger *slog.Logger) func(*http.ServeMux) {
 	return func(mux *http.ServeMux) {
+		mux.HandleFunc("POST /api/ai/conflicts", s.checkPairs(logger))
 		mux.HandleFunc("POST /api/ai/solutions", s.solutions(logger))
 		mux.HandleFunc("POST /api/ai/analyze", func(w http.ResponseWriter, r *http.Request) {
 			if _, err := httpapi.Actor(r, "business"); err != nil {
