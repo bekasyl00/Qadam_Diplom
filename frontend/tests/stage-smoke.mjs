@@ -47,7 +47,19 @@ try {
       data: { ...data, revision: data.revision - 1 },
     })
     assert.equal(stale.status(), 409)
-    console.log('API save, guidance, reload, 401 and 409 passed', width)
+    await page.route('**/api/interviews/*', route => route.abort('failed'), { times: 1 })
+    await section.locator('label textarea').first().fill('Всё вручную')
+    await section.getByRole('button', { name: 'Далее', exact: true }).click()
+    await page.getByText('Не удалось синхронизировать интервью.', { exact: false }).waitFor()
+    await page.getByRole('button', { name: 'Повторить', exact: true }).click()
+    await channel('Заказы теряются').waitFor()
+    await section.getByRole('button', { name: 'Назад', exact: true }).click()
+    await channel('WhatsApp').waitFor()
+    assert.equal(await section.locator('label textarea').first().inputValue(), 'Всё вручную')
+    await page.reload()
+    await channel('WhatsApp').waitFor()
+    assert.equal(await section.locator('label textarea').first().inputValue(), 'Всё вручную')
+    console.log('API save, guidance, reload, 401, 409, retry and back passed', width)
   }
   assert.deepEqual(errors, [])
 } catch (e) {

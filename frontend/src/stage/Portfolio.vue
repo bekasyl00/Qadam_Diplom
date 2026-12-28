@@ -21,7 +21,9 @@ function publish(i: number, allowed: boolean) {
 </script>
 <template>
   <ServerPortfolio v-if="server" :id="id" :key="id + store.actorId" />
-  <p v-else-if="!stages.length">Запись можно создать после приёмки этапа. Откройте раздел «Приёмка».</p>
+  <p v-else-if="!stages.length">
+    Запись можно создать после приёмки этапа. Откройте раздел «Приёмка».
+  </p>
   <template v-else>
     <p>
       Публичный пример доступен в этом браузере. Укажите только открытые материалы. Заказчик

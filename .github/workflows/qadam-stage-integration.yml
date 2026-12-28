@@ -86,10 +86,3 @@ jobs:
         if: always()
       - run: npm run format:check
         if: always()
-      - name: Show formatting changes
-        if: failure()
-        run: |
-          npm run format
-          echo FORMAT_START
-          git diff --no-color -- src
-          echo FORMAT_END

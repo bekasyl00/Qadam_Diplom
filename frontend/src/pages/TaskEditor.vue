@@ -64,17 +64,29 @@ const semantic = ref<NonNullable<Task['conflicts']>>([])
 const checking = ref(false)
 const checkStatus = ref('')
 const pairsInput = computed(() => {
-  const keys: FieldKey[] = ['need', 'constraints', 'deliverable', 'deadline', 'dataAccess',
-    'dataSource', 'successMetric', 'successTarget']
-  return JSON.stringify(Object.fromEntries(keys.map(k => [k, fields.value[k].value || ''])))
+  const keys: FieldKey[] = [
+    'need',
+    'constraints',
+    'deliverable',
+    'deadline',
+    'dataAccess',
+    'dataSource',
+    'successMetric',
+    'successTarget',
+  ]
+  return JSON.stringify(Object.fromEntries(keys.map((k) => [k, fields.value[k].value || ''])))
 })
 let generation = 0
-watch([pairsInput, () => store.actorId, () => route.params.id], () => {
-  generation++
-  semantic.value = []
-  checking.value = false
-  checkStatus.value = ''
-}, { flush: 'sync' })
+watch(
+  [pairsInput, () => store.actorId, () => route.params.id],
+  () => {
+    generation++
+    semantic.value = []
+    checking.value = false
+    checkStatus.value = ''
+  },
+  { flush: 'sync' },
+)
 async function checkRequirements() {
   const request = ++generation
   checking.value = true
@@ -91,7 +103,9 @@ async function checkRequirements() {
     const { data } = await response.json()
     if (generation !== request) return
     semantic.value = data
-    checkStatus.value = data.length ? 'Проверьте отмеченные пары полей.' : 'ИИ не выявил противоречий в проверенных парах.'
+    checkStatus.value = data.length
+      ? 'Проверьте отмеченные пары полей.'
+      : 'ИИ не выявил противоречий в проверенных парах.'
   } catch {
     if (generation === request) checkStatus.value = 'Проверка недоступна. Повторите запрос.'
   } finally {
@@ -101,12 +115,20 @@ async function checkRequirements() {
 const warnings = computed(() => {
   const current = conflicts(fields.value)
   for (const issue of task.value?.conflicts || []) {
-    if (issue.keys.every((k, i) => (fields.value[k].value || '') === issue.fragments[i]) &&
-        !current.some(w => w.question === issue.question)) current.push(issue)
+    if (
+      issue.keys.every((k, i) => (fields.value[k].value || '') === issue.fragments[i]) &&
+      !current.some((w) => w.question === issue.question)
+    )
+      current.push(issue)
   }
   for (const issue of semantic.value) {
-    if (!current.some(w => w.question === issue.question ||
-      (w.keys.length === issue.keys.length && w.keys.every(k => issue.keys.includes(k)))))
+    if (
+      !current.some(
+        (w) =>
+          w.question === issue.question ||
+          (w.keys.length === issue.keys.length && w.keys.every((k) => issue.keys.includes(k))),
+      )
+    )
       current.push(issue)
   }
   return current
@@ -545,10 +567,18 @@ onBeforeRouteLeave(() => !dirty.value || canLeave.value || (leaveDialog.value?.a
       </div>
       <div v-else>
         <div v-if="store.mode === 'api'" class="stage panel">
-          <button type="button" class="button secondary" :disabled="busy || checking" @click="checkRequirements">
+          <button
+            type="button"
+            class="button secondary"
+            :disabled="busy || checking"
+            @click="checkRequirements"
+          >
             {{ checking ? 'Проверяем…' : 'Проверить требования с помощью ИИ' }}
           </button>
-          <small>Для сравнения отправляются требования, сроки, источники данных, условия доступа и показатели. Поле контактов исключено.</small>
+          <small
+            >Для сравнения отправляются требования, сроки, источники данных, условия доступа и
+            показатели. Поле контактов исключено.</small
+          >
           <p v-if="checkStatus" role="status">{{ checkStatus }}</p>
         </div>
         <Solutions v-if="!busy" :fields="fields" @apply="applySolution" />
