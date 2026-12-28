@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionFetch } from '../services/session'
 import { computed, ref, watch } from 'vue'
 import { actorHeaders } from '../services/api-contract'
 import { useWorkspace } from '../stores/workspace'
@@ -30,10 +31,13 @@ const store = useWorkspace()
 const options = ref(store.mode === 'demo' ? examples : [])
 const pending = ref(false)
 const error = ref('')
-const facts = computed(() => Object.fromEntries(
-  (['context', 'need', 'users', 'constraints', 'usageScenario'] as const)
-    .map(k => [k, props.fields[k].value?.trim() || '']).filter(pair => pair[1]),
-))
+const facts = computed(() =>
+  Object.fromEntries(
+    (['context', 'need', 'users', 'constraints', 'usageScenario'] as const)
+      .map((k) => [k, props.fields[k].value?.trim() || ''])
+      .filter((pair) => pair[1]),
+  ),
+)
 let sequence = 0
 watch([() => JSON.stringify(facts.value), () => store.actorId], () => {
   sequence++
@@ -49,14 +53,18 @@ async function compare() {
   options.value = []
   try {
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/ai/solutions', {
+    const response = await sessionFetch(base + '/ai/solutions', {
       method: 'POST',
       headers: { ...actorHeaders(store.actorId), 'Content-Type': 'application/json' },
       body: JSON.stringify(facts.value),
       signal: AbortSignal.timeout(20000),
     })
-    if (!response.ok) throw Error([401, 403].includes(response.status)
-      ? 'Войдите как заказчик.' : 'Сервис недоступен. Повторите запрос.')
+    if (!response.ok)
+      throw Error(
+        [401, 403].includes(response.status)
+          ? 'Войдите как заказчик.'
+          : 'Сервис недоступен. Повторите запрос.',
+      )
     const body = await response.json()
     if (current === sequence) options.value = body.data
   } catch (e) {
@@ -78,7 +86,12 @@ const ask = ref(false)
       <template v-if="store.mode === 'api'">
         <p v-if="!facts.need">Укажите проблему для сравнения.</p>
         <p v-for="(value, key) in facts" :key="key">{{ key }} · {{ value }}</p>
-        <button type="button" class="button secondary" :disabled="pending || !facts.need" @click="compare">
+        <button
+          type="button"
+          class="button secondary"
+          :disabled="pending || !facts.need"
+          @click="compare"
+        >
           {{ pending ? 'Сравниваем…' : 'Подтвердить эти данные и сравнить с помощью ИИ' }}
         </button>
         <p v-if="error" role="alert">{{ error }}</p>

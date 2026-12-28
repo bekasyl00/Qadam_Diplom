@@ -12,10 +12,6 @@ import (
 	"vibe-moggers/backend/internal/httpapi"
 )
 
-// Resolve must use verified session identity and accepted stages from QADAM-19.
-// Return one record per authorized student and stage. Never trust browser roles.
-type Resolve func(*http.Request, string) ([]Stage, error)
-
 type Material struct {
 	Title string `json:"title"`
 	Role string `json:"role"`
@@ -27,6 +23,8 @@ type Material struct {
 }
 
 type Stage struct {
+	Project string `json:"project"`
+	Student string `json:"student"`
 	ID string `json:"id"`
 	Role string `json:"role"`
 	Material Material `json:"material"`
@@ -91,13 +89,16 @@ func (s *Stage) change(c command) bool {
 	return true
 }
 
-func Register(db *sql.DB, logger *slog.Logger, resolve Resolve) func(*http.ServeMux) {
+func Register(db *sql.DB, logger *slog.Logger) func(*http.ServeMux) {
 	return func(mux *http.ServeMux) {
 		mux.HandleFunc("GET /api/public/portfolio/{id}", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			var raw []byte
-			err := db.QueryRowContext(r.Context(), `SELECT publication FROM portfolio_history
-				WHERE id=$1 ORDER BY revision DESC LIMIT 1`, r.PathValue("id")).Scan(&raw)
+			err := db.QueryRowContext(r.Context(), `SELECT latest.publication FROM portfolio_accepted a
+				JOIN LATERAL (SELECT publication FROM portfolio_history
+				    WHERE id=a.id::text ORDER BY revision DESC LIMIT 1) latest ON true
+				WHERE a.id::text=$1 AND (latest.publication->>'url'=''
+				    OR a.public_links ? (latest.publication->>'url'))`, r.PathValue("id")).Scan(&raw)
 			if err != nil && err != sql.ErrNoRows {
 				httpapi.Fail(w, logger, err)
 				return
@@ -112,11 +113,13 @@ func Register(db *sql.DB, logger *slog.Logger, resolve Resolve) func(*http.Serve
 		handle := func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			fail := func(err error) { httpapi.Fail(w, logger, err) }
-			if resolve == nil {
-				fail(httpapi.Problem(503, "stage_unavailable", "Verified student and stage required"))
+			tx, err := db.BeginTx(r.Context(), nil)
+			if err != nil {
+				fail(err)
 				return
 			}
-			entries, err := resolve(r, r.PathValue("project"))
+			defer tx.Rollback()
+			entries, err := resolve(r, tx, r.PathValue("project"))
 			if err != nil {
 				fail(err)
 				return
@@ -137,7 +140,7 @@ func Register(db *sql.DB, logger *slog.Logger, resolve Resolve) func(*http.Serve
 					continue
 				}
 				var raw []byte
-				err := db.QueryRowContext(r.Context(), `SELECT revision, material, approved, publication IS NOT NULL
+				err := tx.QueryRowContext(r.Context(), `SELECT revision, material, approved, publication IS NOT NULL
 					FROM portfolio_history WHERE id=$1 ORDER BY revision DESC LIMIT 1`, s.ID).Scan(&s.Revision, &raw, &s.Approved, &s.Published)
 				if err != nil && err != sql.ErrNoRows {
 					fail(err)
@@ -167,7 +170,7 @@ func Register(db *sql.DB, logger *slog.Logger, resolve Resolve) func(*http.Serve
 				if s.Published {
 					publication = string(raw)
 				}
-				err = db.QueryRowContext(r.Context(), `INSERT INTO portfolio_history(id,revision,material,approved,publication)
+				err = tx.QueryRowContext(r.Context(), `INSERT INTO portfolio_history(id,revision,material,approved,publication)
 					VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING revision`,
 					s.ID, s.Revision, string(raw), s.Approved, publication).Scan(&s.Revision)
 				if err == sql.ErrNoRows {
@@ -178,11 +181,19 @@ func Register(db *sql.DB, logger *slog.Logger, resolve Resolve) func(*http.Serve
 					fail(err)
 					return
 				}
+				if err := tx.Commit(); err != nil {
+					fail(err)
+					return
+				}
 				httpapi.Data(w, 200, s)
 				return
 			}
 			if write {
 				fail(denied)
+				return
+			}
+			if err := tx.Commit(); err != nil {
+				fail(err)
 				return
 			}
 			httpapi.Data(w, 200, entries)

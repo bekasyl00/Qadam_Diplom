@@ -1,0 +1,88 @@
+name: Qadam stage integration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/qadam-stage-integration.yml'
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qadam
+          POSTGRES_PASSWORD: ephemeral
+          POSTGRES_DB: qadam_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qadam -d qadam_test"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - run: go test ./...
+        working-directory: backend
+      - run: go test ./... -count=1 -v -timeout=90s
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://qadam:ephemeral@localhost:5432/qadam_test?sslmode=disable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser smoke test with Go and PostgreSQL
+        env:
+          DATABASE_URL: postgres://qadam:ephemeral@localhost:5432/qadam_test?sslmode=disable
+          DEMO_MODE: 'true'
+          AI_MODE: fallback
+        run: |
+          set -eu
+          (cd backend && go build -o "$RUNNER_TEMP/api" ./cmd/api)
+          "$RUNNER_TEMP/api" &
+          npm ci --prefix frontend
+          npm install --prefix "$RUNNER_TEMP/smoke" --no-audit --ignore-scripts playwright-core@1.55.0
+          npm run dev --prefix frontend &
+          VITE_DATA_MODE=demo npm run dev --prefix frontend -- --port 5174 &
+          for url in http://127.0.0.1:8080/api/health http://127.0.0.1:5173 http://127.0.0.1:5174; do
+            curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$url" >/dev/null
+          done
+          cp frontend/tests/stage-smoke.mjs "$RUNNER_TEMP/smoke/"
+          node "$RUNNER_TEMP/smoke/stage-smoke.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage-browser
+          path: stage-*.png
+          retention-days: 7
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        if: always()
+      - run: npm run build
+        if: always()
+      - run: npm run format:check
+        if: always()

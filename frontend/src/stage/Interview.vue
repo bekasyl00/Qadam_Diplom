@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { sessionFetch } from '../services/session'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { actorHeaders } from '../services/api-contract'
 import { questions as defaults, type Question, answerText, type Answer } from './brief'
 import { localDraft } from './local'
@@ -8,7 +9,7 @@ const props = defineProps<{ actor: string; scope: string; start: boolean }>()
 const emit = defineEmits<{ apply: [answers: Record<string, Answer>, focus: string] }>()
 const live = import.meta.env.VITE_DATA_MODE !== 'demo'
 const catalog = ref<(Question & { ids: string[] })[]>([])
-const questions = computed(() => live ? catalog.value : defaults)
+const questions = computed(() => (live ? catalog.value : defaults))
 const initial = {
   index: 0,
   answers: Object.fromEntries(
@@ -21,12 +22,23 @@ const { state: d, error } = live
 const saving = ref(false)
 const message = ref('')
 let revision = 0
+let generation = 0
+onBeforeUnmount(() => {
+  generation++
+})
+function requestGuard() {
+  const token = ++generation
+  const actor = props.actor
+  const scope = props.scope
+  return () => token === generation && actor === props.actor && scope === props.scope
+}
 let retry = () => sync(false)
 async function sync(write: boolean, index = 0) {
   if (!live) {
     d.value.index = index
     return
   }
+  const active = requestGuard()
   saving.value = true
   message.value = ''
   retry = () => sync(write, index)
@@ -34,17 +46,20 @@ async function sync(write: boolean, index = 0) {
     const key = 'qadam.interview.' + props.scope
     const draft = sessionStorage.getItem(key) || crypto.randomUUID()
     sessionStorage.setItem(key, draft)
-    const answers = Object.fromEntries(catalog.value.map(q => {
-      const a = d.value.answers[q.id]
-      return [q.id, { ...a, choices: a.choices.map(v => q.ids[q.options.indexOf(v)]) }]
-    }))
+    const answers = Object.fromEntries(
+      catalog.value.map((q) => {
+        const a = d.value.answers[q.id]
+        return [q.id, { ...a, choices: a.choices.map((v) => q.ids[q.options.indexOf(v)]) }]
+      }),
+    )
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/interviews/' + draft, {
+    const response = await sessionFetch(base + '/interviews/' + draft, {
       method: write ? 'PUT' : 'GET',
       headers: { ...actorHeaders(props.actor), 'Content-Type': 'application/json' },
       body: write ? JSON.stringify({ revision, answers }) : undefined,
       signal: AbortSignal.timeout(20000),
     })
+    if (!active()) return
     if (response.status === 409) {
       retry = () => sync(false)
       message.value = 'Ответы изменены. Повтор загрузит серверную версию вместо ваших изменений.'
@@ -56,10 +71,16 @@ async function sync(write: boolean, index = 0) {
     }
     if (!response.ok) throw Error()
     const { data } = await response.json()
+    if (!active()) return
     catalog.value = data.questions
     for (const q of catalog.value) {
-      const a: Answer = data.state.answers[q.id] || { choices: [], text: '', unknown: false, version: 0 }
-      d.value.answers[q.id] = { ...a, choices: a.choices.map(v => q.options[q.ids.indexOf(v)]) }
+      const a: Answer = data.state.answers[q.id] || {
+        choices: [],
+        text: '',
+        unknown: false,
+        version: 0,
+      }
+      d.value.answers[q.id] = { ...a, choices: a.choices.map((v) => q.options[q.ids.indexOf(v)]) }
     }
     revision = data.state.revision
     d.value.index = index
@@ -75,7 +96,9 @@ const question = computed(() => questions.value[d.value.index])
 const answer = computed(() => d.value.answers[question.value.id])
 const help = ref(false)
 const facts = computed(() =>
-  questions.value.map((q) => ({ ...q, value: answerText(d.value.answers[q.id]) })).filter((q) => q.value),
+  questions.value
+    .map((q) => ({ ...q, value: answerText(d.value.answers[q.id]) }))
+    .filter((q) => q.value),
 )
 import { actorHeaders as guideHeaders } from '../services/api-contract'
 import { useWorkspace } from '../stores/workspace'
@@ -92,31 +115,39 @@ function jump(index: number) {
   d.value.index = index
   redirecting = false
 }
-watch(() => d.value.index, (index, previous) => {
-  if (redirecting || workspace.mode !== 'api') return
-  if (index < previous) {
-    if (index === 0 && !Object.values(d.value.answers).some(a => a.unknown || answerText(a))) {
-      trail.value = []
+watch(
+  () => d.value.index,
+  (index, previous) => {
+    if (redirecting || workspace.mode !== 'api') return
+    if (index < previous) {
+      if (index === 0 && !Object.values(d.value.answers).some((a) => a.unknown || answerText(a))) {
+        trail.value = []
+        return
+      }
+      jump(trail.value.pop() ?? index)
       return
     }
-    jump(trail.value.pop() ?? index)
-    return
-  }
-  void advance(index >= guideQuestions.length, previous)
-}, { flush: 'sync' })
+    void advance(index >= guideQuestions.length, previous)
+  },
+  { flush: 'sync' },
+)
 let lastFinish = false
 async function advance(finish: boolean, current: number) {
+  const active = requestGuard()
+  const actor = workspace.actorId
   lastFinish = finish
   lastIndex = current
   loadingGuide.value = true
   guideError.value = false
   try {
-    const facts = Object.fromEntries(guideQuestions.map(({ id }) => {
-      const a = d.value.answers[id]
-      return [id, { id, value: answerText(a), version: a.version, unknown: a.unknown }]
-    }))
+    const facts = Object.fromEntries(
+      guideQuestions.map(({ id }) => {
+        const a = d.value.answers[id]
+        return [id, { id, value: answerText(a), version: a.version, unknown: a.unknown }]
+      }),
+    )
     const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-    const response = await fetch(base + '/ai/interview', {
+    const response = await sessionFetch(base + '/ai/interview', {
       method: 'POST',
       headers: { ...guideHeaders(workspace.actorId), 'Content-Type': 'application/json' },
       body: JSON.stringify(facts),
@@ -124,21 +155,33 @@ async function advance(finish: boolean, current: number) {
     })
     if (!response.ok) throw Error()
     const { data } = await response.json()
-    suggestions.value = data.hypotheses.filter((h: { id: string; value: string; version: number }) =>
-      facts[h.id]?.value === h.value && facts[h.id].version === h.version)
+    if (!active() || actor !== workspace.actorId) return
+    if (
+      Object.values(facts).some((f) => {
+        const a = d.value.answers[f.id]
+        return a.version !== f.version || answerText(a) !== f.value || a.unknown !== f.unknown
+      })
+    )
+      throw Error()
+    suggestions.value = data.hypotheses.filter(
+      (h: { id: string; value: string; version: number }) =>
+        facts[h.id]?.value === h.value && facts[h.id].version === h.version,
+    )
     trail.value.push(current)
-    const next = guideQuestions.findIndex(q => q.id === data.next)
+    const next = guideQuestions.findIndex((q) => q.id === data.next)
     jump(finish || next < 0 ? guideQuestions.length : next)
   } catch {
-    guideError.value = true
+    if (active()) guideError.value = true
   } finally {
-    loadingGuide.value = false
+    if (active()) loadingGuide.value = false
   }
 }
-const hypotheses = computed(() => workspace.mode === 'api' ? suggestions.value :
-  ['problem', 'impact', 'process']
-    .map((id) => facts.value.find((q) => q.id === id))
-    .filter((q) => !!q),
+const hypotheses = computed(() =>
+  workspace.mode === 'api'
+    ? suggestions.value
+    : ['problem', 'impact', 'process']
+        .map((id) => facts.value.find((q) => q.id === id))
+        .filter((q) => !!q),
 )
 watch(
   () => d.value.index,
@@ -168,23 +211,34 @@ function choose(value: string) {
 </script>
 <template>
   <p v-if="loadingGuide">Выбираем следующий вопрос…</p>
-  <p v-else-if="guideError" role="alert">Проверьте вход и соединение.
+  <p v-else-if="guideError" role="alert">
+    Проверьте вход и соединение.
     <button @click="advance(lastFinish, lastIndex)">Повторить</button>
   </p>
   <section v-show="!loadingGuide && !guideError" class="panel stage">
     <div class="row">
       <button class="text-link" @click="open = !open">
         {{ open ? 'Пауза' : d.index ? 'Продолжить интервью' : 'Помоги найти задачу' }}</button
-      ><small>{{ live ? 'Ответы сохраняются на сервере при переходе' : 'Ответы сохраняются в браузере' }}</small>
+      ><small>{{
+        live ? 'Ответы сохраняются на сервере при переходе' : 'Ответы сохраняются в браузере'
+      }}</small>
     </div>
     <p v-if="saving">Синхронизация…</p>
     <p v-if="message" role="alert">{{ message }} <button @click="retry()">Повторить</button></p>
-    <button v-if="open && !saving && !message && facts.length" class="text-link" @click="restart">Начать заново</button>
+    <button v-if="open && !saving && !message && facts.length" class="text-link" @click="restart">
+      Начать заново
+    </button>
     <p v-if="error" role="alert">Не удалось сохранить ответы.</p>
     <template v-if="open && !message && !saving">
       <template v-if="question">
         <small>Вопрос {{ d.index + 1 }} из {{ questions.length }}</small>
-        <h2>{{ question.id === 'problem' && /вручную/i.test(d.answers.process.text) ? 'На что уходит больше всего времени и когда произошла последняя ошибка?' : question.title }}</h2>
+        <h2>
+          {{
+            question.id === 'problem' && /вручную/i.test(d.answers.process.text)
+              ? 'На что уходит больше всего времени и когда произошла последняя ошибка?'
+              : question.title
+          }}
+        </h2>
         <p>
           {{ question.multi ? 'Можно выбрать несколько' : 'Выберите один ответ или напишите свой' }}
         </p>
@@ -227,7 +281,11 @@ function choose(value: string) {
         </div>
         <p v-if="help" class="note">{{ question.hint }}</p>
         <div class="row">
-          <button class="button primary" :disabled="!answerText(answer)" @click="sync(true, d.index + 1)">
+          <button
+            class="button primary"
+            :disabled="!answerText(answer)"
+            @click="sync(true, d.index + 1)"
+          >
             Далее
           </button>
           <button
@@ -261,7 +319,11 @@ function choose(value: string) {
               ? 'Упорядочить процесс'
               : q.id === 'impact'
                 ? 'Снизить последствия'
-                : q.id === 'people' ? 'Упростить работу участников' : q.id === 'frequency' ? 'Сократить частоту ошибок' : 'Решить проблему'
+                : q.id === 'people'
+                  ? 'Упростить работу участников'
+                  : q.id === 'frequency'
+                    ? 'Сократить частоту ошибок'
+                    : 'Решить проблему'
           }}
           · «{{ q.value }}»
         </button>

@@ -7,32 +7,40 @@ import { safeUrl } from '../domain/scoring'
 const route = useRoute()
 const demo = import.meta.env.VITE_DATA_MODE === 'demo' || route.params.id === 'example'
 const remote = ref<ReturnType<typeof publicEntry>>(null)
-const { state } = !demo ? { state: ref<Record<number, ReturnType<typeof publicEntry>>>({}) } : localDraft<Record<number, ReturnType<typeof publicEntry>>>(
-  'public.' + route.params.id,
-  {},
-)
-watch(() => route.params.id, (id, _, cleanup) => {
-  if (demo) return
-  remote.value = null
-  let active = true
-  let timer: number | undefined
-  async function refresh() {
-    try {
-      const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-      const response = await fetch(base + '/public/portfolio/' + encodeURIComponent(String(id)), {
-        cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(10000),
-      })
-      const data = response.ok ? (await response.json()).data : null
-      if (active) remote.value = data
-    } catch {
-      if (active) remote.value = null
+const { state } = !demo
+  ? { state: ref<Record<number, ReturnType<typeof publicEntry>>>({}) }
+  : localDraft<Record<number, ReturnType<typeof publicEntry>>>('public.' + route.params.id, {})
+watch(
+  () => route.params.id,
+  (id, _, cleanup) => {
+    if (demo) return
+    remote.value = null
+    let active = true
+    let timer: number | undefined
+    async function refresh() {
+      try {
+        const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+        const response = await fetch(base + '/public/portfolio/' + encodeURIComponent(String(id)), {
+          cache: 'no-store',
+          credentials: 'omit',
+          signal: AbortSignal.timeout(10000),
+        })
+        const data = response.ok ? (await response.json()).data : null
+        if (active) remote.value = data
+      } catch {
+        if (active) remote.value = null
+      }
+      if (active) timer = window.setTimeout(refresh, 10000)
     }
-    if (active) timer = window.setTimeout(refresh, 10000)
-  }
-  void refresh()
-  cleanup(() => { active = false; window.clearTimeout(timer) })
-}, { immediate: true })
-const item = computed(() => !demo ? remote.value : state.value[Number(route.query.entry)])
+    void refresh()
+    cleanup(() => {
+      active = false
+      window.clearTimeout(timer)
+    })
+  },
+  { immediate: true },
+)
+const item = computed(() => (!demo ? remote.value : state.value[Number(route.query.entry)]))
 function print() {
   window.print()
 }

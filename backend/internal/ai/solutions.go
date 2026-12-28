@@ -31,6 +31,7 @@ func decodeOptions(raw string) ([]map[string]string, error) {
 	}
 	seen := map[string]bool{}
 	for _, option := range body["options"] {
+		option["name"] = strings.Join(strings.Fields(option["name"]), " ")
 		if len(option) != len(solutionKeys) || seen[option["name"]] {
 			return nil, bad
 		}
